@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>XAUUSD Live Trading Terminal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { background:#090b0f; }
+    .card { background:#11151c; border:1px solid #232a36; }
+  </style>
+</head>
+
+<body class="min-h-screen text-slate-200 font-sans">
+  <header class="sticky top-0 z-30 border-b border-slate-800 bg-[#11151c]/95 px-4 py-3">
+    <div class="mx-auto flex max-w-[1500px] flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="grid h-10 w-10 place-items-center rounded-xl bg-amber-500 font-bold text-slate-950">XAU</div>
+        <div>
+          <h1 class="font-bold text-white">XAUUSD Live Terminal</h1>
+          <p class="text-xs text-slate-400">Chart live • Analisis edukatif • Tanpa Telegram</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1 rounded-xl border border-slate-700 bg-slate-900 p-1">
+        <button class="tf px-3 py-1.5 rounded-lg text-xs" data-tf="1" data-label="M1">M1</button>
+        <button class="tf px-3 py-1.5 rounded-lg text-xs" data-tf="5" data-label="M5">M5</button>
+        <button class="tf px-3 py-1.5 rounded-lg text-xs" data-tf="15" data-label="M15">M15</button>
+        <button class="tf px-3 py-1.5 rounded-lg text-xs" data-tf="60" data-label="H1">H1</button>
+        <button class="tf px-3 py-1.5 rounded-lg text-xs" data-tf="240" data-label="H4">H4</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto grid max-w-[1500px] gap-4 p-3 sm:p-5 lg:grid-cols-12">
+    <section class="lg:col-span-8">
+      <div class="card rounded-2xl overflow-hidden">
+        <div class="flex items-center justify-between border-b border-slate-800 px-4 py-3">
+          <div class="text-sm font-bold text-white">
+            OANDA: XAUUSD <span id="currentTf" class="text-amber-400">M15</span>
+          </div>
+          <span class="flex items-center gap-2 text-xs text-emerald-400">
+            <span class="h-2 w-2 animate-pulse rounded-full bg-emerald-400"></span>
+            REAL-TIME CHART
+          </span>
+        </div>
+
+        <div id="chartContainer" class="h-[520px] w-full bg-[#0b0e14]"></div>
+      </div>
+    </section>
+
+    <aside class="flex flex-col gap-4 lg:col-span-4">
+      <div class="card rounded-2xl p-5">
+        <h2 class="mb-3 text-xs font-bold uppercase tracking-wider text-slate-400">
+          Analisis Strategi
+        </h2>
+
+        <div class="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4">
+          <div class="text-xs text-slate-400">Status</div>
+          <div class="mt-1 text-lg font-bold text-amber-300">Tinjau di Chart</div>
+          <p class="mt-2 text-xs text-slate-400">
+            Gunakan indikator EMA dan RSI di TradingView untuk analisis manual.
+            Versi ini sengaja tidak menghasilkan sinyal palsu.
+          </p>
+        </div>
+
+        <div class="mt-4 grid grid-cols-2 gap-2 text-xs">
+          <div class="rounded-xl border border-slate-700 bg-slate-900 p-3">
+            <div class="text-slate-400">Pemasangan</div>
+            <div class="mt-1 font-mono font-bold text-sky-400">OANDA:XAUUSD</div>
+          </div>
+          <div class="rounded-xl border border-slate-700 bg-slate-900 p-3">
+            <div class="text-slate-400">Mode</div>
+            <div class="mt-1 font-bold text-emerald-400">READ-ONLY</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card rounded-2xl p-5">
+        <h2 class="mb-3 text-sm font-bold">Kalkulator Risiko</h2>
+
+        <div class="grid grid-cols-2 gap-3">
+          <label class="text-xs text-slate-400">
+            Modal USD
+            <input id="balance" type="number" value="1000"
+              class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono text-white" />
+          </label>
+
+          <label class="text-xs text-slate-400">
+            Risiko %
+            <input id="risk" type="number" value="1" step="0.1"
+              class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono text-white" />
+          </label>
+
+          <label class="text-xs text-slate-400">
+            Jarak SL USD
+            <input id="sl" type="number" value="4" step="0.1"
+              class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono text-white" />
+          </label>
+
+          <label class="text-xs text-slate-400">
+            Risk/Reward
+            <input id="rr" type="number" value="2" step="0.1"
+              class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono text-white" />
+          </label>
+        </div>
+
+        <div class="mt-4 grid grid-cols-3 rounded-xl border border-slate-700 bg-slate-900 p-3 text-center">
+          <div>
+            <div class="text-[10px] text-slate-400">LOT</div>
+            <div id="lot" class="mt-1 font-mono font-bold text-amber-400">0.25</div>
+          </div>
+          <div class="border-x border-slate-700">
+            <div class="text-[10px] text-slate-400">RISIKO</div>
+            <div id="riskUsd" class="mt-1 font-mono font-bold text-red-400">$10</div>
+          </div>
+          <div>
+            <div class="text-[10px] text-slate-400">PROFIT</div>
+            <div id="profitUsd" class="mt-1 font-mono font-bold text-emerald-400">$20</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script type="text/javascript"
+    src="https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js"
+    async>
+  </script>
+
+  <script>
+    let activeInterval = "15";
+
+    function mountChart(interval = activeInterval) {
+      activeInterval = interval;
+
+      document.getElementById("chartContainer").innerHTML = `
+        <div class="tradingview-widget-container" style="height:100%;width:100%">
+          <div class="tradingview-widget-container__widget" style="height:100%;width:100%"></div>
+          <script type="text/javascript"
+            src="https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js"
+            async>
+          {
+            "autosize": true,
+            "symbol": "OANDA:XAUUSD",
+            "interval": "${interval}",
+            "timezone": "Etc/UTC",
+            "theme": "dark",
+            "style": "1",
+            "locale": "id",
+            "enable_publishing": false,
+            "allow_symbol_change": true,
+            "hide_top_toolbar": false,
+            "hide_side_toolbar": false,
+            "withdateranges": true,
+            "save_image": false,
+            "calendar": false,
+            "support_host": "https://www.tradingview.com"
+          }
+          <\/script>
+        </div>`;
+    }
+
+    function calculateRisk() {
+      const balance = Number(document.getElementById("balance").value) || 0;
+      const riskPct = Number(document.getElementById("risk").value) || 0;
+      const slUsd = Number(document.getElementById("sl").value) || 0;
+      const rr = Number(document.getElementById("rr").value) || 0;
+
+      const riskUsd = balance * riskPct / 100;
+      const lot = slUsd > 0 ? riskUsd / (slUsd * 100) : 0;
+      const profitUsd = riskUsd * rr;
+
+      document.getElementById("lot").textContent = lot.toFixed(2);
+      document.getElementById("riskUsd").textContent =
+        "$" + riskUsd.toFixed(2);
+      document.getElementById("profitUsd").textContent =
+        "$" + profitUsd.toFixed(2);
+    }
+
+    document.querySelectorAll(".tf").forEach(button => {
+      button.addEventListener("click", () => {
+        document.querySelectorAll(".tf").forEach(b => {
+          b.className = "tf px-3 py-1.5 rounded-lg text-xs";
+        });
+
+        button.className =
+          "tf px-3 py-1.5 rounded-lg text-xs bg-amber-500 text-slate-950 font-bold";
+
+        document.getElementById("currentTf").textContent =
+          button.dataset.label;
+
+        mountChart(button.dataset.tf);
+      });
+    });
+
+    document.querySelectorAll("#balance,#risk,#sl,#rr")
+      .forEach(input => input.addEventListener("input", calculateRisk));
+
+    mountChart("15");
+    calculateRisk();
+  </script>
+</body>
+</html>
