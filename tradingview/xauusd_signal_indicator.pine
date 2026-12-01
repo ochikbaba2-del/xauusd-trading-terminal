@@ -1,0 +1,127 @@
+//@version=6
+indicator("XAUUSD Signal • Entry, SL/TP, Zone & Pips", overlay=true, max_lines_count=50, max_labels_count=50, max_boxes_count=20)
+
+// Educational indicator. Signals are technical conditions, not financial advice.
+fastLen       = input.int(9, "EMA Fast", minval=1)
+slowLen       = input.int(21, "EMA Slow", minval=2)
+rsiLen        = input.int(14, "RSI Length", minval=2)
+useRsiFilter  = input.bool(true, "Use RSI filter")
+rsiBuyMin     = input.float(50, "BUY RSI minimum", minval=0, maxval=100)
+rsiBuyMax     = input.float(70, "BUY RSI maximum", minval=0, maxval=100)
+rsiSellMin    = input.float(30, "SELL RSI minimum", minval=0, maxval=100)
+rsiSellMax    = input.float(50, "SELL RSI maximum", minval=0, maxval=100)
+atrLen        = input.int(14, "ATR Length", minval=1)
+slAtrMult     = input.float(1.0, "Stop distance (ATR multiplier)", minval=0.1, step=0.1)
+tp1RR         = input.float(1.0, "TP1 risk/reward", minval=0.1, step=0.1)
+tp2RR         = input.float(1.5, "TP2 risk/reward", minval=0.1, step=0.1)
+zoneAtrWidth  = input.float(0.15, "Entry zone half-width (ATR)", minval=0.01, step=0.01)
+pipSize       = input.float(0.10, "Price value of 1 pip (broker-specific)", minval=0.001, step=0.001, tooltip="XAUUSD pip definition differs by broker. Check your broker's contract/specification.")
+
+emaFast = ta.ema(close, fastLen)
+emaSlow = ta.ema(close, slowLen)
+rsiVal  = ta.rsi(close, rsiLen)
+atrVal  = ta.atr(atrLen)
+
+plot(emaFast, "EMA Fast", color=color.aqua, linewidth=2)
+plot(emaSlow, "EMA Slow", color=color.orange, linewidth=2)
+
+buySetup  = ta.crossover(emaFast, emaSlow) and (not useRsiFilter or (rsiVal >= rsiBuyMin and rsiVal <= rsiBuyMax))
+sellSetup = ta.crossunder(emaFast, emaSlow) and (not useRsiFilter or (rsiVal >= rsiSellMin and rsiVal <= rsiSellMax))
+
+var bool inTrade = false
+var int direction = 0
+var float entryPrice = na
+var float stopPrice = na
+var float tp1Price = na
+var float tp2Price = na
+var float totalPips = 0.0
+var int closedTrades = 0
+var int wins = 0
+
+var line entryLine = na
+var line stopLine = na
+var line tp1Line = na
+var line tp2Line = na
+var box entryZone = na
+
+// Resolve existing trade first. If SL and TP2 are both inside a candle,
+// conservatively count the stop first because intrabar order is unknown.
+if barstate.isconfirmed and inTrade
+    stopHit = direction == 1 ? low <= stopPrice : high >= stopPrice
+    targetHit = direction == 1 ? high >= tp2Price : low <= tp2Price
+
+    if stopHit or targetHit
+        hitStop = stopHit
+        resultPips = hitStop ? (direction == 1 ? (stopPrice - entryPrice) : (entryPrice - stopPrice)) / pipSize : (direction == 1 ? (tp2Price - entryPrice) : (entryPrice - tp2Price)) / pipSize
+        totalPips += resultPips
+        closedTrades += 1
+        if not hitStop
+            wins += 1
+
+        exitText = hitStop ? "STOP LOSS" : "TAKE PROFIT 2"
+        alert("XAUUSD " + exitText + " | " + syminfo.ticker + " | exit " + str.tostring(hitStop ? stopPrice : tp2Price, format.mintick) + " | result " + str.tostring(resultPips, "#.0") + " pips | total " + str.tostring(totalPips, "#.0") + " pips", alert.freq_once_per_bar_close)
+
+        inTrade := false
+        if not na(entryLine)
+            line.set_x2(entryLine, bar_index), line.set_extend(entryLine, extend.none)
+        if not na(stopLine)
+            line.set_x2(stopLine, bar_index), line.set_extend(stopLine, extend.none)
+        if not na(tp1Line)
+            line.set_x2(tp1Line, bar_index), line.set_extend(tp1Line, extend.none)
+        if not na(tp2Line)
+            line.set_x2(tp2Line, bar_index), line.set_extend(tp2Line, extend.none)
+        if not na(entryZone)
+            box.set_right(entryZone, bar_index)
+        label.new(bar_index, close, exitText + "\n" + str.tostring(resultPips, "#.0") + " pips", style=label.style_label_left, color=hitStop ? color.red : color.green, textcolor=color.white)
+
+// Signals are only evaluated on confirmed candle closes; one open idea at a time.
+newBuy = barstate.isconfirmed and not inTrade and buySetup
+newSell = barstate.isconfirmed and not inTrade and sellSetup
+
+if newBuy or newSell
+    direction := newBuy ? 1 : -1
+    entryPrice := close
+    riskDistance = math.max(atrVal * slAtrMult, syminfo.mintick)
+    stopPrice := entryPrice - direction * riskDistance
+    tp1Price := entryPrice + direction * riskDistance * tp1RR
+    tp2Price := entryPrice + direction * riskDistance * tp2RR
+    inTrade := true
+
+    if not na(entryLine)
+        line.delete(entryLine)
+    if not na(stopLine)
+        line.delete(stopLine)
+    if not na(tp1Line)
+        line.delete(tp1Line)
+    if not na(tp2Line)
+        line.delete(tp2Line)
+    if not na(entryZone)
+        box.delete(entryZone)
+
+    zoneHalf = atrVal * zoneAtrWidth
+    entryZone := box.new(bar_index, entryPrice + zoneHalf, bar_index + 1, entryPrice - zoneHalf, extend=extend.right, bgcolor=color.new(direction == 1 ? color.green : color.red, 86), border_color=color.new(direction == 1 ? color.green : color.red, 35))
+    entryLine := line.new(bar_index, entryPrice, bar_index + 1, entryPrice, extend=extend.right, color=color.aqua, width=2)
+    stopLine := line.new(bar_index, stopPrice, bar_index + 1, stopPrice, extend=extend.right, color=color.red, style=line.style_dashed)
+    tp1Line := line.new(bar_index, tp1Price, bar_index + 1, tp1Price, extend=extend.right, color=color.new(color.lime, 30), style=line.style_dotted)
+    tp2Line := line.new(bar_index, tp2Price, bar_index + 1, tp2Price, extend=extend.right, color=color.lime, width=2)
+
+    side = direction == 1 ? "BUY" : "SELL"
+    riskPips = riskDistance / pipSize
+    rewardPips = math.abs(tp2Price - entryPrice) / pipSize
+    label.new(bar_index, direction == 1 ? low : high, side + " XAUUSD\nEntry: " + str.tostring(entryPrice, format.mintick) + "\nSL: " + str.tostring(stopPrice, format.mintick) + " (" + str.tostring(riskPips, "#.0") + " pips)\nTP1: " + str.tostring(tp1Price, format.mintick) + "\nTP2: " + str.tostring(tp2Price, format.mintick) + " (" + str.tostring(rewardPips, "#.0") + " pips)", style=direction == 1 ? label.style_label_up : label.style_label_down, color=direction == 1 ? color.green : color.red, textcolor=color.white)
+
+    alert("XAUUSD " + side + " | " + syminfo.ticker + " | TF " + timeframe.period + " | entry " + str.tostring(entryPrice, format.mintick) + " | zone " + str.tostring(entryPrice - zoneHalf, format.mintick) + "-" + str.tostring(entryPrice + zoneHalf, format.mintick) + " | SL " + str.tostring(stopPrice, format.mintick) + " | TP1 " + str.tostring(tp1Price, format.mintick) + " | TP2 " + str.tostring(tp2Price, format.mintick) + " | TP2 " + str.tostring(rewardPips, "#.0") + " pips", alert.freq_once_per_bar_close)
+
+plotshape(newBuy, title="BUY", text="BUY", style=shape.labelup, location=location.belowbar, color=color.green, textcolor=color.white, size=size.tiny)
+plotshape(newSell, title="SELL", text="SELL", style=shape.labeldown, location=location.abovebar, color=color.red, textcolor=color.white, size=size.tiny)
+
+var table stats = table.new(position.top_right, 2, 4, border_width=1)
+if barstate.islast
+    table.cell(stats, 0, 0, "XAUUSD SIGNAL", bgcolor=color.rgb(22, 27, 36), text_color=color.white)
+    table.cell(stats, 1, 0, inTrade ? (direction == 1 ? "BUY ACTIVE" : "SELL ACTIVE") : "WAIT", bgcolor=inTrade ? (direction == 1 ? color.new(color.green, 25) : color.new(color.red, 25)) : color.rgb(45, 50, 60), text_color=color.white)
+    table.cell(stats, 0, 1, "Total pips", text_color=color.silver)
+    table.cell(stats, 1, 1, str.tostring(totalPips, "#.0"), text_color=totalPips >= 0 ? color.lime : color.red)
+    table.cell(stats, 0, 2, "Closed trades", text_color=color.silver)
+    table.cell(stats, 1, 2, str.tostring(closedTrades), text_color=color.white)
+    table.cell(stats, 0, 3, "Win rate", text_color=color.silver)
+    table.cell(stats, 1, 3, closedTrades > 0 ? str.tostring(wins * 100.0 / closedTrades, "#.0") + "%" : "—", text_color=color.white)
