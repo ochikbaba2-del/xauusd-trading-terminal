@@ -9,25 +9,21 @@
   <style>
     body { background:#090b0f; }
     .card { background:#11151c; border:1px solid #232a36; }
-    #chart { min-height:440px; }
   </style>
 </head>
-<body class="min-h-screen text-slate-200 font-sans">
+<body class="min-h-screen text-slate-200">
   <header class="sticky top-0 z-30 border-b border-slate-800 bg-[#11151c]/95 px-4 py-3">
     <div class="mx-auto flex max-w-[1500px] flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
         <div class="grid h-10 w-10 place-items-center rounded-xl bg-amber-500 font-bold text-slate-950">XAU</div>
-        <div><h1 class="font-bold text-white">XAUUSD Live Signal Terminal</h1><p class="text-xs text-slate-400">Chart dan technical rating TradingView</p></div>
+        <div><h1 class="font-bold text-white">XAUUSD Live Signal Terminal</h1><p class="text-xs text-slate-400">Live chart • technical rating • BUY plan</p></div>
       </div>
-      <div class="flex flex-wrap items-center gap-3">
-        <div class="flex items-center gap-1 rounded-xl border border-slate-700 bg-slate-900 p-1">
-          <button class="tf rounded-lg px-3 py-1.5 text-xs" data-tf="1" data-label="M1">M1</button>
-          <button class="tf rounded-lg px-3 py-1.5 text-xs" data-tf="5" data-label="M5">M5</button>
-          <button class="tf rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-bold text-slate-950" data-tf="15" data-label="M15">M15</button>
-          <button class="tf rounded-lg px-3 py-1.5 text-xs" data-tf="60" data-label="H1">H1</button>
-          <button class="tf rounded-lg px-3 py-1.5 text-xs" data-tf="240" data-label="H4">H4</button>
-        </div>
-        <a class="text-xs text-amber-300 underline" href="https://github.com/ochikbaba2-del/xauusd-trading-terminal/blob/main/tradingview/xauusd_signal_indicator.pine" target="_blank" rel="noopener">Pine Script signals</a>
+      <div class="flex items-center gap-1 rounded-xl border border-slate-700 bg-slate-900 p-1">
+        <button class="tf rounded-lg px-3 py-1.5 text-xs" data-tf="1" data-label="M1">M1</button>
+        <button class="tf rounded-lg px-3 py-1.5 text-xs" data-tf="5" data-label="M5">M5</button>
+        <button class="tf rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-bold text-slate-950" data-tf="15" data-label="M15">M15</button>
+        <button class="tf rounded-lg px-3 py-1.5 text-xs" data-tf="60" data-label="H1">H1</button>
+        <button class="tf rounded-lg px-3 py-1.5 text-xs" data-tf="240" data-label="H4">H4</button>
       </div>
     </div>
   </header>
@@ -37,21 +33,35 @@
       <div class="card overflow-hidden rounded-2xl">
         <div class="flex items-center justify-between border-b border-slate-800 px-4 py-3">
           <div class="text-sm font-bold text-white">OANDA:XAUUSD • <span id="currentTf" class="text-amber-400">M15</span></div>
-          <span class="flex items-center gap-2 text-xs text-emerald-400"><span class="h-2 w-2 animate-pulse rounded-full bg-emerald-400"></span> TRADINGVIEW</span>
+          <span class="flex items-center gap-2 text-xs text-emerald-400"><span class="h-2 w-2 animate-pulse rounded-full bg-emerald-400"></span> LIVE CHART</span>
         </div>
         <div id="chart" class="w-full bg-[#0b0e14]" style="height:min(68vh,700px);min-height:440px"></div>
-        <p class="border-t border-slate-800 px-4 py-2 text-[11px] text-slate-500">Feed harga dan status real-time mengikuti simbol, penyedia data, dan izin akun TradingView.</p>
       </div>
 
       <section class="card rounded-2xl p-5">
-        <h2 class="text-sm font-bold text-white">Sinyal dan level di chart</h2>
-        <p class="mt-2 text-xs leading-relaxed text-slate-400">Widget Technical Analysis di samping menampilkan rating TradingView (BUY / SELL / NEUTRAL) di luar chart. Untuk sinyal dengan entry, SL, TP1–TP3, scalping/swing/sniper, S&amp;D, S&amp;R, FVG, dan BOS, tambahkan Pine Script ke chart TradingView melalui Pine Editor.</p>
-        <ol class="mt-3 list-decimal space-y-1 pl-5 text-xs text-slate-400">
-          <li>Klik tautan <b class="text-amber-300">Pine Script signals</b> di atas dan salin kodenya.</li>
-          <li>Di TradingView buka chart XAUUSD → <b>Pine Editor</b> → tempel kode → <b>Save</b> → <b>Add to chart</b>.</li>
-          <li>Pilih mode di pengaturan indikator dan sesuaikan definisi pip broker. Indikator Pine tidak bisa dibaca/ditanam otomatis oleh halaman web statis ini.</li>
-        </ol>
-        <p class="mt-3 text-[10px] text-slate-500">Rating teknikal bukan jaminan arah harga atau saran finansial. Gunakan verifikasi sendiri; spread, slippage, feed, dan aturan pip berbeda antarbroker.</p>
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 class="text-sm font-bold text-white">Level Sinyal BUY / SELL</h2>
+            <p class="mt-1 text-xs text-slate-400">Masukkan entry dan jarak SL untuk menghitung TP1–TP3. Gunakan level yang sudah Anda verifikasi dari chart.</p>
+          </div>
+          <a class="rounded-lg bg-amber-500 px-3 py-2 text-xs font-bold text-slate-950" href="https://github.com/ochikbaba2-del/xauusd-trading-terminal/blob/main/tradingview/xauusd_signal_indicator.pine" target="_blank" rel="noopener">Pine Script</a>
+        </div>
+        <div class="mt-4 grid gap-3 sm:grid-cols-4">
+          <label class="text-xs text-slate-400">Arah
+            <select id="direction" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-white"><option value="buy">BUY</option><option value="sell">SELL</option></select>
+          </label>
+          <label class="text-xs text-slate-400">Entry<input id="entry" type="number" step="0.01" placeholder="Contoh: 2330.00" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono text-white"></label>
+          <label class="text-xs text-slate-400">SL ($)<input id="slDistance" type="number" value="4" min="0.01" step="0.01" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono text-white"></label>
+          <label class="text-xs text-slate-400">TP1–TP3 R<div class="mt-1 flex gap-1"><input id="rr1" type="number" value="1" step="0.1" class="w-1/3 rounded-lg border border-slate-700 bg-slate-900 px-2 py-2 text-center font-mono text-white"><input id="rr2" type="number" value="2" step="0.1" class="w-1/3 rounded-lg border border-slate-700 bg-slate-900 px-2 py-2 text-center font-mono text-white"><input id="rr3" type="number" value="3" step="0.1" class="w-1/3 rounded-lg border border-slate-700 bg-slate-900 px-2 py-2 text-center font-mono text-white"></div></label>
+        </div>
+        <button id="generateSignal" class="mt-4 rounded-lg bg-amber-500 px-4 py-2 text-xs font-bold text-slate-950">BUAT LEVEL SINYAL</button>
+        <div id="signalResult" class="mt-4 grid gap-2 sm:grid-cols-5">
+          <div class="rounded-lg border border-slate-700 bg-slate-900 p-3 text-center"><div class="text-[10px] text-slate-400">ENTRY</div><div id="outEntry" class="mt-1 font-mono font-bold text-white">—</div></div>
+          <div class="rounded-lg border border-red-900/60 bg-red-950/20 p-3 text-center"><div class="text-[10px] text-slate-400">SL</div><div id="outSl" class="mt-1 font-mono font-bold text-red-400">—</div></div>
+          <div class="rounded-lg border border-emerald-900/60 bg-emerald-950/20 p-3 text-center"><div class="text-[10px] text-slate-400">TP1</div><div id="outTp1" class="mt-1 font-mono font-bold text-emerald-400">—</div></div>
+          <div class="rounded-lg border border-emerald-900/60 bg-emerald-950/20 p-3 text-center"><div class="text-[10px] text-slate-400">TP2</div><div id="outTp2" class="mt-1 font-mono font-bold text-emerald-400">—</div></div>
+          <div class="rounded-lg border border-emerald-900/60 bg-emerald-950/20 p-3 text-center"><div class="text-[10px] text-slate-400">TP3</div><div id="outTp3" class="mt-1 font-mono font-bold text-emerald-400">—</div></div>
+        </div>
       </section>
     </section>
 
@@ -59,85 +69,47 @@
       <section class="card overflow-hidden rounded-2xl">
         <div class="border-b border-slate-800 px-4 py-3">
           <h2 class="text-sm font-bold text-white">Live Technical Rating</h2>
-          <p class="mt-1 text-[11px] text-slate-400">Ringkasan indikator TradingView untuk XAUUSD</p>
+          <p class="mt-1 text-[11px] text-slate-400">Strong Buy • Buy • Neutral • Sell • Strong Sell</p>
         </div>
         <div id="technical-analysis" class="min-h-[400px] bg-[#0b0e14]"></div>
-        <p class="border-t border-slate-800 px-4 py-2 text-[10px] text-slate-500">Pilih timeframe di atas untuk chart; rating menyediakan tab timeframe TradingView sendiri.</p>
       </section>
 
       <section class="card rounded-2xl p-5">
-        <h2 class="mb-3 text-sm font-bold">Kalkulator Risiko XAUUSD</h2>
+        <h2 class="mb-3 text-sm font-bold">Kalkulator Risiko</h2>
         <div class="grid grid-cols-2 gap-3">
           <label class="text-xs text-slate-400">Modal USD<input id="balance" type="number" value="1000" min="0" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono text-white"></label>
           <label class="text-xs text-slate-400">Risiko %<input id="risk" type="number" value="1" min="0" step="0.1" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono text-white"></label>
-          <label class="text-xs text-slate-400">Jarak SL (USD)<input id="sl" type="number" value="4" min="0" step="0.1" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono text-white"></label>
-          <label class="text-xs text-slate-400">Risk/Reward<input id="rr" type="number" value="2" min="0" step="0.1" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono text-white"></label>
         </div>
-        <div class="mt-4 grid grid-cols-3 rounded-xl border border-slate-700 bg-slate-900 p-3 text-center">
+        <div class="mt-4 grid grid-cols-2 rounded-xl border border-slate-700 bg-slate-900 p-3 text-center">
           <div><div class="text-[10px] text-slate-400">LOT*</div><div id="lot" class="mt-1 font-mono font-bold text-amber-400">0.25</div></div>
-          <div class="border-x border-slate-700"><div class="text-[10px] text-slate-400">RISIKO</div><div id="riskUsd" class="mt-1 font-mono font-bold text-red-400">$10.00</div></div>
-          <div><div class="text-[10px] text-slate-400">POTENSI</div><div id="profitUsd" class="mt-1 font-mono font-bold text-emerald-400">$20.00</div></div>
+          <div class="border-l border-slate-700"><div class="text-[10px] text-slate-400">RISIKO</div><div id="riskUsd" class="mt-1 font-mono font-bold text-red-400">$10.00</div></div>
         </div>
-        <p class="mt-2 text-[10px] text-slate-500">*Estimasi asumsi kontrak XAUUSD 1 lot = 100 oz. Cek spesifikasi broker.</p>
+        <p class="mt-2 text-[10px] text-slate-500">*Perkiraan asumsi 1 lot XAUUSD = 100 oz. Cek broker.</p>
       </section>
     </aside>
   </main>
 
   <script>
-    function mountTradingView(hostId, scriptName, config) {
-      const host = document.getElementById(hostId);
-      host.replaceChildren();
-      const container = document.createElement('div');
-      container.className = 'tradingview-widget-container';
-      container.style.cssText = 'height:100%;width:100%';
-      const widget = document.createElement('div');
-      widget.className = 'tradingview-widget-container__widget';
-      widget.style.cssText = 'height:100%;width:100%';
-      container.appendChild(widget);
-      const script = document.createElement('script');
-      script.src = 'https://s3.tradingview.com/external-embedding/' + scriptName;
-      script.async = true;
-      script.textContent = JSON.stringify(config);
-      container.appendChild(script);
-      host.appendChild(container);
+    function mountWidget(hostId, file, config) {
+      const host = document.getElementById(hostId); host.replaceChildren();
+      const box = document.createElement('div'); box.className='tradingview-widget-container'; box.style.cssText='height:100%;width:100%';
+      const widget = document.createElement('div'); widget.className='tradingview-widget-container__widget'; widget.style.cssText='height:100%;width:100%'; box.appendChild(widget);
+      const script=document.createElement('script'); script.async=true; script.src='https://s3.tradingview.com/external-embedding/'+file; script.textContent=JSON.stringify(config); box.appendChild(script); host.appendChild(box);
     }
-
-    function mountChart(interval = '15') {
-      mountTradingView('chart', 'embed-widget-advanced-chart.js', {
-        autosize:true, symbol:'OANDA:XAUUSD', interval, timezone:'Etc/UTC', theme:'dark', style:'1', locale:'id',
-        allow_symbol_change:true, hide_top_toolbar:false, hide_side_toolbar:false, withdateranges:true,
-        save_image:false, support_host:'https://www.tradingview.com'
-      });
+    function mountChart(interval='15') {
+      mountWidget('chart','embed-widget-advanced-chart.js',{autosize:true,symbol:'OANDA:XAUUSD',interval,timezone:'Etc/UTC',theme:'dark',style:'1',locale:'id',allow_symbol_change:true,hide_top_toolbar:false,hide_side_toolbar:false,withdateranges:true,save_image:false,support_host:'https://www.tradingview.com'});
     }
-
     function mountTechnicalAnalysis() {
-      mountTradingView('technical-analysis', 'embed-widget-technical-analysis.js', {
-        colorTheme:'dark', displayMode:'single', locale:'en', isTransparent:true,
-        showIntervalTabs:true, symbols:[['OANDA:XAUUSD|1m']], width:'100%', height:400
-      });
+      mountWidget('technical-analysis','embed-widget-technical-analysis.js',{colorTheme:'dark',displayMode:'single',locale:'en',isTransparent:true,showIntervalTabs:true,symbols:[['OANDA:XAUUSD|1m']],width:'100%',height:400});
     }
+    document.querySelectorAll('.tf').forEach(button=>button.addEventListener('click',()=>{document.querySelectorAll('.tf').forEach(b=>b.className='tf rounded-lg px-3 py-1.5 text-xs');button.className='tf rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-bold text-slate-950';document.getElementById('currentTf').textContent=button.dataset.label;mountChart(button.dataset.tf);}));
 
-    function calculateRisk() {
-      const balance = Number(document.getElementById('balance').value) || 0;
-      const riskPct = Number(document.getElementById('risk').value) || 0;
-      const slUsd = Number(document.getElementById('sl').value) || 0;
-      const rr = Number(document.getElementById('rr').value) || 0;
-      const riskUsd = balance * riskPct / 100;
-      document.getElementById('lot').textContent = (slUsd > 0 ? riskUsd / (slUsd * 100) : 0).toFixed(2);
-      document.getElementById('riskUsd').textContent = '$' + riskUsd.toFixed(2);
-      document.getElementById('profitUsd').textContent = '$' + (riskUsd * rr).toFixed(2);
-    }
+    function calculateRisk(){const balance=Number(document.getElementById('balance').value)||0;const riskPct=Number(document.getElementById('risk').value)||0;const sl=Number(document.getElementById('slDistance').value)||0;const riskUsd=balance*riskPct/100;document.getElementById('riskUsd').textContent='$'+riskUsd.toFixed(2);document.getElementById('lot').textContent=(sl>0?riskUsd/(sl*100):0).toFixed(2);}
+    document.querySelectorAll('#balance,#risk,#slDistance').forEach(input=>input.addEventListener('input',calculateRisk));
 
-    document.querySelectorAll('.tf').forEach(button => button.addEventListener('click', () => {
-      document.querySelectorAll('.tf').forEach(b => b.className = 'tf rounded-lg px-3 py-1.5 text-xs');
-      button.className = 'tf rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-bold text-slate-950';
-      document.getElementById('currentTf').textContent = button.dataset.label;
-      mountChart(button.dataset.tf);
-    }));
-    document.querySelectorAll('#balance,#risk,#sl,#rr').forEach(input => input.addEventListener('input', calculateRisk));
-    mountChart('15');
-    mountTechnicalAnalysis();
-    calculateRisk();
+    document.getElementById('generateSignal').addEventListener('click',()=>{const dir=document.getElementById('direction').value;const entry=Number(document.getElementById('entry').value);const slDist=Number(document.getElementById('slDistance').value);if(!entry||!slDist||slDist<=0){document.getElementById('outEntry').textContent='Isi entry';return;}const sign=dir==='buy'?1:-1;const sl=entry-sign*slDist;const rr=[1,2,3].map(i=>Number(document.getElementById('rr'+i).value)||i);const tps=rr.map(r=>entry+sign*slDist*r);document.getElementById('outEntry').textContent=entry.toFixed(2);document.getElementById('outSl').textContent=sl.toFixed(2);document.getElementById('outTp1').textContent=tps[0].toFixed(2);document.getElementById('outTp2').textContent=tps[1].toFixed(2);document.getElementById('outTp3').textContent=tps[2].toFixed(2);calculateRisk();});
+
+    mountChart('15');mountTechnicalAnalysis();calculateRisk();
   </script>
 </body>
 </html>
