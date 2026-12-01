@@ -37,10 +37,28 @@
           <span class="flex items-center gap-2 text-xs text-emerald-400"><span class="h-2 w-2 animate-pulse rounded-full bg-emerald-400"></span> TRADINGVIEW CHART</span>
         </div>
         <div id="chart" class="w-full bg-[#0b0e14]" style="height: min(68vh, 700px); min-height: 440px;"></div>
-        <div class="border-t border-slate-800 px-4 py-2 text-[11px] text-slate-500">
-          Harga dan ketersediaan real-time mengikuti feed OANDA/TradingView serta izin data akun Anda.
-        </div>
+        <div class="border-t border-slate-800 px-4 py-2 text-[11px] text-slate-500">Harga dan ketersediaan real-time mengikuti feed OANDA/TradingView serta izin data akun Anda.</div>
       </div>
+
+      <section class="card mt-4 rounded-2xl p-5">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 class="text-sm font-bold text-white">Fitur indikator XAUUSD</h2>
+            <p class="mt-1 text-xs text-slate-400">Mode scalping, swing, dan sniper; BUY/SELL; entry zone, SL, TP1–TP3; S/R, supply-demand, FVG, BOS; tabel total pips.</p>
+          </div>
+          <a class="rounded-lg bg-amber-500 px-3 py-2 text-xs font-bold text-slate-950 hover:bg-amber-400" href="https://github.com/ochikbaba2-del/xauusd-trading-terminal/blob/main/tradingview/xauusd_signal_indicator.pine" target="_blank" rel="noopener">Buka Pine Script</a>
+        </div>
+        <div class="mt-4 grid gap-3 sm:grid-cols-2">
+          <div class="rounded-xl border border-slate-700 bg-slate-900 p-3"><h3 class="text-xs font-bold text-amber-300">Di chart TradingView</h3><p class="mt-1 text-xs leading-relaxed text-slate-400">Pine Script menggambar sinyal dan seluruh zona/level harga di chart, plus tabel ringkasan di sudut chart. Pilih mode serta atur definisi pip sesuai broker.</p></div>
+          <div class="rounded-xl border border-slate-700 bg-slate-900 p-3"><h3 class="text-xs font-bold text-sky-300">Panel halaman ini</h3><p class="mt-1 text-xs leading-relaxed text-slate-400">Widget chart TradingView terisolasi dalam iframe; GitHub Pages tidak dapat membaca harga atau sinyalnya untuk mengisi panel live di luar chart. Panel harga eksternal memerlukan feed data dan backend tersendiri.</p></div>
+        </div>
+        <ol class="mt-4 list-decimal space-y-1 pl-5 text-xs text-slate-400">
+          <li>Buka file Pine Script melalui tombol di atas, salin seluruh kodenya.</li>
+          <li>Di TradingView buka chart XAUUSD → Pine Editor → tempel kode → Save → Add to chart.</li>
+          <li>Atur Trading mode: Scalping, Swing, atau Sniper. Buat alert dengan kondisi indikator/Any alert() function call.</li>
+        </ol>
+        <p class="mt-3 text-[10px] text-slate-500">Sinyal berbasis aturan teknikal dan candle terkonfirmasi, bukan jaminan hasil atau saran finansial. Untuk TP parsial, perhitungan pip memberi bobot sepertiga pada masing-masing target; hasil intrabar memiliki keterbatasan.</p>
+      </section>
     </section>
 
     <aside class="flex flex-col gap-4 lg:col-span-4">
@@ -48,8 +66,8 @@
         <h2 class="mb-3 text-xs font-bold uppercase tracking-wider text-slate-400">Analisis Strategi</h2>
         <div class="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4">
           <div class="text-xs text-slate-400">Status</div>
-          <div class="mt-1 text-lg font-bold text-amber-300">Tinjau di Chart</div>
-          <p class="mt-2 text-xs text-slate-400">Chart live ditampilkan dari TradingView. Indikator sinyal Pine Script berada di folder tradingview dan perlu ditambahkan terpisah di TradingView.</p>
+          <div class="mt-1 text-lg font-bold text-amber-300">Pasang indikator Pine</div>
+          <p class="mt-2 text-xs text-slate-400">Widget chart menampilkan harga. Untuk signal dan zona di chart, pasang script Pine dari panel fitur.</p>
         </div>
       </div>
 
@@ -72,62 +90,41 @@
   </main>
 
   <script>
-    // Dynamically create the widget script node. Scripts inserted with innerHTML do not execute.
+    // Build the widget script node directly; scripts inserted through innerHTML do not execute.
     function mountChart(interval = '15') {
       const host = document.getElementById('chart');
       host.replaceChildren();
-
       const container = document.createElement('div');
       container.className = 'tradingview-widget-container';
       container.style.cssText = 'height:100%;width:100%';
-
       const widget = document.createElement('div');
       widget.className = 'tradingview-widget-container__widget';
       widget.style.cssText = 'height:100%;width:100%';
       container.appendChild(widget);
-
       const script = document.createElement('script');
       script.type = 'text/javascript';
       script.src = 'https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';
       script.async = true;
-      script.textContent = JSON.stringify({
-        autosize: true,
-        symbol: 'OANDA:XAUUSD',
-        interval,
-        timezone: 'Etc/UTC',
-        theme: 'dark',
-        style: '1',
-        locale: 'id',
-        allow_symbol_change: true,
-        hide_top_toolbar: false,
-        hide_side_toolbar: false,
-        withdateranges: true,
-        save_image: false,
-        support_host: 'https://www.tradingview.com'
-      });
+      script.textContent = JSON.stringify({autosize:true,symbol:'OANDA:XAUUSD',interval,timezone:'Etc/UTC',theme:'dark',style:'1',locale:'id',allow_symbol_change:true,hide_top_toolbar:false,hide_side_toolbar:false,withdateranges:true,save_image:false,support_host:'https://www.tradingview.com'});
       container.appendChild(script);
       host.appendChild(container);
     }
-
     function calculateRisk() {
       const balance = Number(document.getElementById('balance').value) || 0;
       const riskPct = Number(document.getElementById('risk').value) || 0;
       const slUsd = Number(document.getElementById('sl').value) || 0;
       const rr = Number(document.getElementById('rr').value) || 0;
       const riskUsd = balance * riskPct / 100;
-      const lot = slUsd > 0 ? riskUsd / (slUsd * 100) : 0;
-      document.getElementById('lot').textContent = lot.toFixed(2);
+      document.getElementById('lot').textContent = (slUsd > 0 ? riskUsd / (slUsd * 100) : 0).toFixed(2);
       document.getElementById('riskUsd').textContent = '$' + riskUsd.toFixed(2);
       document.getElementById('profitUsd').textContent = '$' + (riskUsd * rr).toFixed(2);
     }
-
     document.querySelectorAll('.tf').forEach(button => button.addEventListener('click', () => {
       document.querySelectorAll('.tf').forEach(b => b.className = 'tf px-3 py-1.5 rounded-lg text-xs');
       button.className = 'tf px-3 py-1.5 rounded-lg text-xs bg-amber-500 text-slate-950 font-bold';
       document.getElementById('currentTf').textContent = button.dataset.label;
       mountChart(button.dataset.tf);
     }));
-
     document.querySelectorAll('#balance,#risk,#sl,#rr').forEach(input => input.addEventListener('input', calculateRisk));
     mountChart('15');
     calculateRisk();

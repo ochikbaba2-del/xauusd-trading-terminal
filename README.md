@@ -1,18 +1,21 @@
 # XAUUSD Live Trading Terminal
 
-Terminal chart live menggunakan widget TradingView pada `index.html`. Sinyal, entry zone, SL/TP, dan penghitung total pips tersedia sebagai Pine Script terpisah:
+Halaman `index.html` menampilkan widget chart TradingView XAUUSD. File `tradingview/xauusd_signal_indicator.pine` adalah indikator terpisah untuk chart TradingView.
 
-- `tradingview/xauusd_signal_indicator.pine`
+## Fitur indikator
 
-## Pasang indikator sinyal di TradingView
+- Mode Scalping, Swing, dan Sniper (aturan sinyal berbeda dan bisa dipilih di input indikator).
+- Sinyal BUY/SELL pada candle terkonfirmasi.
+- Entry zone, stop loss, TP1, TP2, TP3, alert, progres target parsial, serta total pips berbobot.
+- Pivot support/resistance, supply/demand zones, three-candle fair value gaps (FVG), dan break of structure (BOS).
+- Dashboard on-chart untuk level aktif, mode, progres TP, hasil pips, dan win rate.
 
-1. Buka chart TradingView untuk simbol XAUUSD yang Anda gunakan (contoh `OANDA:XAUUSD`).
-2. Buka **Pine Editor**.
-3. Buka file `tradingview/xauusd_signal_indicator.pine` di repository, salin isinya, lalu tempel di Pine Editor.
-4. Klik **Save**, lalu **Add to chart**.
-5. Sesuaikan definisi pip melalui input **Price value of 1 pip** mengikuti spesifikasi broker Anda.
-6. Untuk alert, klik **Alert** dan pilih kondisi indikator **Any alert() function call**. Notifikasi TradingView memerlukan alert yang aktif; ketersediaan dan batasnya bergantung pada akun TradingView.
+## Pasang indikator di TradingView
 
-Indikator memakai EMA crossover dengan filter RSI opsional, SL berbasis ATR, TP1/TP2 berbasis risk/reward, zona entry berbasis ATR, dan total pips hasil simulasi berdasarkan candle yang terlihat. Jika dalam candle yang sama SL dan TP2 tersentuh, indikator menghitung SL terlebih dahulu secara konservatif. Hasil masa lalu bukan jaminan hasil mendatang; ini bukan saran finansial.
+1. Buka [file Pine Script](tradingview/xauusd_signal_indicator.pine) dan salin kodenya.
+2. Buka chart XAUUSD pada TradingView, lalu buka **Pine Editor**.
+3. Tempel kode, klik **Save**, lalu **Add to chart**.
+4. Di pengaturan indikator, pilih mode dan sesuaikan **Price value of 1 pip** menurut konvensi broker XAUUSD.
+5. Buat alert TradingView. Untuk pesan dinamis pilih **Any alert() function call**; untuk alert kondisi pilih BUY, SELL, atau BOS. Alert berjalan sesuai fitur/batas akun TradingView.
 
-Widget chart di halaman web hanya menampilkan chart. Indikator Pine Script harus ditambahkan terpisah di TradingView; indikator dan alert tidak otomatis berjalan di halaman GitHub Pages.
+Widget chart di halaman statis terisolasi dalam iframe. Karena itu ia tidak memberikan harga OHLC atau sinyal Pine kepada panel HTML di luar chart. Menampilkan nilai real-time tersinkron di panel luar membutuhkan data feed/API dan backend terpisah. Indikator bukan sistem eksekusi order atau saran finansial. Hasil total pips adalah simulasi candle, dengan sepertiga ukuran posisi dialokasikan ke masing-masing target; bila SL dan target tersentuh pada candle yang sama, SL dihitung lebih dahulu secara konservatif. Definisi pip, spread, slippage, dan spesifikasi kontrak berbeda menurut broker.
