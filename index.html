@@ -4,12 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#090b0f">
-  <title>XAUUSD Live Terminal</title>
+  <title>XAUUSD Live Signal Terminal</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     body { background:#090b0f; }
     .card { background:#11151c; border:1px solid #232a36; }
-    #chart { min-height: 520px; }
+    #chart { min-height:440px; }
   </style>
 </head>
 <body class="min-h-screen text-slate-200 font-sans">
@@ -17,61 +17,55 @@
     <div class="mx-auto flex max-w-[1500px] flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
         <div class="grid h-10 w-10 place-items-center rounded-xl bg-amber-500 font-bold text-slate-950">XAU</div>
-        <div><h1 class="font-bold text-white">XAUUSD Live Terminal</h1><p class="text-xs text-slate-400">Chart TradingView • Tanpa Telegram</p></div>
+        <div><h1 class="font-bold text-white">XAUUSD Live Signal Terminal</h1><p class="text-xs text-slate-400">Chart dan technical rating TradingView</p></div>
       </div>
-      <div id="timeframes" class="flex items-center gap-1 rounded-xl border border-slate-700 bg-slate-900 p-1">
-        <button class="tf px-3 py-1.5 rounded-lg text-xs" data-tf="1" data-label="M1">M1</button>
-        <button class="tf px-3 py-1.5 rounded-lg text-xs" data-tf="5" data-label="M5">M5</button>
-        <button class="tf px-3 py-1.5 rounded-lg text-xs bg-amber-500 text-slate-950 font-bold" data-tf="15" data-label="M15">M15</button>
-        <button class="tf px-3 py-1.5 rounded-lg text-xs" data-tf="60" data-label="H1">H1</button>
-        <button class="tf px-3 py-1.5 rounded-lg text-xs" data-tf="240" data-label="H4">H4</button>
+      <div class="flex flex-wrap items-center gap-3">
+        <div class="flex items-center gap-1 rounded-xl border border-slate-700 bg-slate-900 p-1">
+          <button class="tf rounded-lg px-3 py-1.5 text-xs" data-tf="1" data-label="M1">M1</button>
+          <button class="tf rounded-lg px-3 py-1.5 text-xs" data-tf="5" data-label="M5">M5</button>
+          <button class="tf rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-bold text-slate-950" data-tf="15" data-label="M15">M15</button>
+          <button class="tf rounded-lg px-3 py-1.5 text-xs" data-tf="60" data-label="H1">H1</button>
+          <button class="tf rounded-lg px-3 py-1.5 text-xs" data-tf="240" data-label="H4">H4</button>
+        </div>
+        <a class="text-xs text-amber-300 underline" href="https://github.com/ochikbaba2-del/xauusd-trading-terminal/blob/main/tradingview/xauusd_signal_indicator.pine" target="_blank" rel="noopener">Pine Script signals</a>
       </div>
     </div>
   </header>
 
   <main class="mx-auto grid max-w-[1500px] gap-4 p-3 sm:p-5 lg:grid-cols-12">
-    <section class="lg:col-span-8">
+    <section class="flex flex-col gap-4 lg:col-span-8">
       <div class="card overflow-hidden rounded-2xl">
         <div class="flex items-center justify-between border-b border-slate-800 px-4 py-3">
           <div class="text-sm font-bold text-white">OANDA:XAUUSD • <span id="currentTf" class="text-amber-400">M15</span></div>
-          <span class="flex items-center gap-2 text-xs text-emerald-400"><span class="h-2 w-2 animate-pulse rounded-full bg-emerald-400"></span> TRADINGVIEW CHART</span>
+          <span class="flex items-center gap-2 text-xs text-emerald-400"><span class="h-2 w-2 animate-pulse rounded-full bg-emerald-400"></span> TRADINGVIEW</span>
         </div>
-        <div id="chart" class="w-full bg-[#0b0e14]" style="height: min(68vh, 700px); min-height: 440px;"></div>
-        <div class="border-t border-slate-800 px-4 py-2 text-[11px] text-slate-500">Harga dan ketersediaan real-time mengikuti feed OANDA/TradingView serta izin data akun Anda.</div>
+        <div id="chart" class="w-full bg-[#0b0e14]" style="height:min(68vh,700px);min-height:440px"></div>
+        <p class="border-t border-slate-800 px-4 py-2 text-[11px] text-slate-500">Feed harga dan status real-time mengikuti simbol, penyedia data, dan izin akun TradingView.</p>
       </div>
 
-      <section class="card mt-4 rounded-2xl p-5">
-        <div class="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h2 class="text-sm font-bold text-white">Fitur indikator XAUUSD</h2>
-            <p class="mt-1 text-xs text-slate-400">Mode scalping, swing, dan sniper; BUY/SELL; entry zone, SL, TP1–TP3; S/R, supply-demand, FVG, BOS; tabel total pips.</p>
-          </div>
-          <a class="rounded-lg bg-amber-500 px-3 py-2 text-xs font-bold text-slate-950 hover:bg-amber-400" href="https://github.com/ochikbaba2-del/xauusd-trading-terminal/blob/main/tradingview/xauusd_signal_indicator.pine" target="_blank" rel="noopener">Buka Pine Script</a>
-        </div>
-        <div class="mt-4 grid gap-3 sm:grid-cols-2">
-          <div class="rounded-xl border border-slate-700 bg-slate-900 p-3"><h3 class="text-xs font-bold text-amber-300">Di chart TradingView</h3><p class="mt-1 text-xs leading-relaxed text-slate-400">Pine Script menggambar sinyal dan seluruh zona/level harga di chart, plus tabel ringkasan di sudut chart. Pilih mode serta atur definisi pip sesuai broker.</p></div>
-          <div class="rounded-xl border border-slate-700 bg-slate-900 p-3"><h3 class="text-xs font-bold text-sky-300">Panel halaman ini</h3><p class="mt-1 text-xs leading-relaxed text-slate-400">Widget chart TradingView terisolasi dalam iframe; GitHub Pages tidak dapat membaca harga atau sinyalnya untuk mengisi panel live di luar chart. Panel harga eksternal memerlukan feed data dan backend tersendiri.</p></div>
-        </div>
-        <ol class="mt-4 list-decimal space-y-1 pl-5 text-xs text-slate-400">
-          <li>Buka file Pine Script melalui tombol di atas, salin seluruh kodenya.</li>
-          <li>Di TradingView buka chart XAUUSD → Pine Editor → tempel kode → Save → Add to chart.</li>
-          <li>Atur Trading mode: Scalping, Swing, atau Sniper. Buat alert dengan kondisi indikator/Any alert() function call.</li>
+      <section class="card rounded-2xl p-5">
+        <h2 class="text-sm font-bold text-white">Sinyal dan level di chart</h2>
+        <p class="mt-2 text-xs leading-relaxed text-slate-400">Widget Technical Analysis di samping menampilkan rating TradingView (BUY / SELL / NEUTRAL) di luar chart. Untuk sinyal dengan entry, SL, TP1–TP3, scalping/swing/sniper, S&amp;D, S&amp;R, FVG, dan BOS, tambahkan Pine Script ke chart TradingView melalui Pine Editor.</p>
+        <ol class="mt-3 list-decimal space-y-1 pl-5 text-xs text-slate-400">
+          <li>Klik tautan <b class="text-amber-300">Pine Script signals</b> di atas dan salin kodenya.</li>
+          <li>Di TradingView buka chart XAUUSD → <b>Pine Editor</b> → tempel kode → <b>Save</b> → <b>Add to chart</b>.</li>
+          <li>Pilih mode di pengaturan indikator dan sesuaikan definisi pip broker. Indikator Pine tidak bisa dibaca/ditanam otomatis oleh halaman web statis ini.</li>
         </ol>
-        <p class="mt-3 text-[10px] text-slate-500">Sinyal berbasis aturan teknikal dan candle terkonfirmasi, bukan jaminan hasil atau saran finansial. Untuk TP parsial, perhitungan pip memberi bobot sepertiga pada masing-masing target; hasil intrabar memiliki keterbatasan.</p>
+        <p class="mt-3 text-[10px] text-slate-500">Rating teknikal bukan jaminan arah harga atau saran finansial. Gunakan verifikasi sendiri; spread, slippage, feed, dan aturan pip berbeda antarbroker.</p>
       </section>
     </section>
 
     <aside class="flex flex-col gap-4 lg:col-span-4">
-      <div class="card rounded-2xl p-5">
-        <h2 class="mb-3 text-xs font-bold uppercase tracking-wider text-slate-400">Analisis Strategi</h2>
-        <div class="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4">
-          <div class="text-xs text-slate-400">Status</div>
-          <div class="mt-1 text-lg font-bold text-amber-300">Pasang indikator Pine</div>
-          <p class="mt-2 text-xs text-slate-400">Widget chart menampilkan harga. Untuk signal dan zona di chart, pasang script Pine dari panel fitur.</p>
+      <section class="card overflow-hidden rounded-2xl">
+        <div class="border-b border-slate-800 px-4 py-3">
+          <h2 class="text-sm font-bold text-white">Live Technical Rating</h2>
+          <p class="mt-1 text-[11px] text-slate-400">Ringkasan indikator TradingView untuk XAUUSD</p>
         </div>
-      </div>
+        <div id="technical-analysis" class="min-h-[400px] bg-[#0b0e14]"></div>
+        <p class="border-t border-slate-800 px-4 py-2 text-[10px] text-slate-500">Pilih timeframe di atas untuk chart; rating menyediakan tab timeframe TradingView sendiri.</p>
+      </section>
 
-      <div class="card rounded-2xl p-5">
+      <section class="card rounded-2xl p-5">
         <h2 class="mb-3 text-sm font-bold">Kalkulator Risiko XAUUSD</h2>
         <div class="grid grid-cols-2 gap-3">
           <label class="text-xs text-slate-400">Modal USD<input id="balance" type="number" value="1000" min="0" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono text-white"></label>
@@ -84,15 +78,14 @@
           <div class="border-x border-slate-700"><div class="text-[10px] text-slate-400">RISIKO</div><div id="riskUsd" class="mt-1 font-mono font-bold text-red-400">$10.00</div></div>
           <div><div class="text-[10px] text-slate-400">POTENSI</div><div id="profitUsd" class="mt-1 font-mono font-bold text-emerald-400">$20.00</div></div>
         </div>
-        <p class="mt-2 text-[10px] text-slate-500">*Perkiraan dengan asumsi kontrak XAUUSD 1 lot = 100 oz. Periksa spesifikasi broker.</p>
-      </div>
+        <p class="mt-2 text-[10px] text-slate-500">*Estimasi asumsi kontrak XAUUSD 1 lot = 100 oz. Cek spesifikasi broker.</p>
+      </section>
     </aside>
   </main>
 
   <script>
-    // Build the widget script node directly; scripts inserted through innerHTML do not execute.
-    function mountChart(interval = '15') {
-      const host = document.getElementById('chart');
+    function mountTradingView(hostId, scriptName, config) {
+      const host = document.getElementById(hostId);
       host.replaceChildren();
       const container = document.createElement('div');
       container.className = 'tradingview-widget-container';
@@ -102,13 +95,28 @@
       widget.style.cssText = 'height:100%;width:100%';
       container.appendChild(widget);
       const script = document.createElement('script');
-      script.type = 'text/javascript';
-      script.src = 'https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';
+      script.src = 'https://s3.tradingview.com/external-embedding/' + scriptName;
       script.async = true;
-      script.textContent = JSON.stringify({autosize:true,symbol:'OANDA:XAUUSD',interval,timezone:'Etc/UTC',theme:'dark',style:'1',locale:'id',allow_symbol_change:true,hide_top_toolbar:false,hide_side_toolbar:false,withdateranges:true,save_image:false,support_host:'https://www.tradingview.com'});
+      script.textContent = JSON.stringify(config);
       container.appendChild(script);
       host.appendChild(container);
     }
+
+    function mountChart(interval = '15') {
+      mountTradingView('chart', 'embed-widget-advanced-chart.js', {
+        autosize:true, symbol:'OANDA:XAUUSD', interval, timezone:'Etc/UTC', theme:'dark', style:'1', locale:'id',
+        allow_symbol_change:true, hide_top_toolbar:false, hide_side_toolbar:false, withdateranges:true,
+        save_image:false, support_host:'https://www.tradingview.com'
+      });
+    }
+
+    function mountTechnicalAnalysis() {
+      mountTradingView('technical-analysis', 'embed-widget-technical-analysis.js', {
+        colorTheme:'dark', displayMode:'single', locale:'en', isTransparent:true,
+        showIntervalTabs:true, symbols:[['OANDA:XAUUSD|1m']], width:'100%', height:400
+      });
+    }
+
     function calculateRisk() {
       const balance = Number(document.getElementById('balance').value) || 0;
       const riskPct = Number(document.getElementById('risk').value) || 0;
@@ -119,14 +127,16 @@
       document.getElementById('riskUsd').textContent = '$' + riskUsd.toFixed(2);
       document.getElementById('profitUsd').textContent = '$' + (riskUsd * rr).toFixed(2);
     }
+
     document.querySelectorAll('.tf').forEach(button => button.addEventListener('click', () => {
-      document.querySelectorAll('.tf').forEach(b => b.className = 'tf px-3 py-1.5 rounded-lg text-xs');
-      button.className = 'tf px-3 py-1.5 rounded-lg text-xs bg-amber-500 text-slate-950 font-bold';
+      document.querySelectorAll('.tf').forEach(b => b.className = 'tf rounded-lg px-3 py-1.5 text-xs');
+      button.className = 'tf rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-bold text-slate-950';
       document.getElementById('currentTf').textContent = button.dataset.label;
       mountChart(button.dataset.tf);
     }));
     document.querySelectorAll('#balance,#risk,#sl,#rr').forEach(input => input.addEventListener('input', calculateRisk));
     mountChart('15');
+    mountTechnicalAnalysis();
     calculateRisk();
   </script>
 </body>
