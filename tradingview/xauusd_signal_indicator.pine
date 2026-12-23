@@ -1,258 +1,336 @@
 //@version=6
-indicator("XAUUSD Signal Suite • Scalping / Swing / Sniper", overlay=true, max_lines_count=100, max_labels_count=200, max_boxes_count=50)
-
-// Educational technical-analysis tool only; it does not place trades or guarantee outcomes.
-mode          = input.string("Scalping", "Trading mode", options=["Scalping", "Swing", "Sniper"])
-fastLen       = input.int(9, "Fast EMA", minval=1)
-slowLen       = input.int(21, "Slow EMA", minval=2)
-rsiLen        = input.int(14, "RSI length", minval=2)
-useRsiFilter  = input.bool(true, "Use RSI filter")
-rsiBuyMin     = input.float(50, "BUY RSI minimum", minval=0, maxval=100)
-rsiBuyMax     = input.float(70, "BUY RSI maximum", minval=0, maxval=100)
-rsiSellMin    = input.float(30, "SELL RSI minimum", minval=0, maxval=100)
-rsiSellMax    = input.float(50, "SELL RSI maximum", minval=0, maxval=100)
-sniperLookback= input.int(12, "Sniper breakout lookback", minval=2)
-atrLen        = input.int(14, "ATR length", minval=1)
-slAtrMult     = input.float(1.0, "SL distance (ATR multiplier)", minval=0.1, step=0.1)
-tp1RR         = input.float(1.0, "TP1 R multiple", minval=0.1, step=0.1)
-tp2RR         = input.float(2.0, "TP2 R multiple", minval=0.2, step=0.1)
-tp3RR         = input.float(3.0, "TP3 R multiple", minval=0.3, step=0.1)
-zoneAtrWidth  = input.float(0.15, "Entry zone half-width (ATR)", minval=0.01, step=0.01)
-pipSize       = input.float(0.10, "Price value of 1 pip (broker-specific)", minval=0.001, step=0.001, tooltip="Set this to your broker's XAUUSD pip convention.")
-pivotLen      = input.int(5, "S/R and S&D pivot length", minval=2)
-showSR        = input.bool(true, "Show support / resistance")
-showSD        = input.bool(true, "Show supply / demand zones")
-showFVG       = input.bool(true, "Show fair value gaps")
-showBOS       = input.bool(true, "Show break of structure")
-
-emaFast = ta.ema(close, fastLen)
-emaSlow = ta.ema(close, slowLen)
-rsiVal  = ta.rsi(close, rsiLen)
-atrVal  = ta.atr(atrLen)
-plot(emaFast, "EMA Fast", color=color.aqua, linewidth=2)
-plot(emaSlow, "EMA Slow", color=color.orange, linewidth=2)
-
-// Three selectable, rule-based entry styles. Signals only fire on closed candles.
-scalpBuy  = ta.crossover(emaFast, emaSlow)
-scalpSell = ta.crossunder(emaFast, emaSlow)
-swingBuy  = emaFast > emaSlow and emaSlow >= emaSlow[1] and ta.crossover(close, emaFast)
-swingSell = emaFast < emaSlow and emaSlow <= emaSlow[1] and ta.crossunder(close, emaFast)
-priorHigh = ta.highest(high[1], sniperLookback)
-priorLow  = ta.lowest(low[1], sniperLookback)
-sniperBuy  = ta.crossover(close, priorHigh)
-sniperSell = ta.crossunder(close, priorLow)
-rawBuy  = mode == "Scalping" ? scalpBuy : mode == "Swing" ? swingBuy : sniperBuy
-rawSell = mode == "Scalping" ? scalpSell : mode == "Swing" ? swingSell : sniperSell
-buySetup  = rawBuy and (not useRsiFilter or (rsiVal >= rsiBuyMin and rsiVal <= rsiBuyMax))
-sellSetup = rawSell and (not useRsiFilter or (rsiVal >= rsiSellMin and rsiVal <= rsiSellMax))
-
-// Latest confirmed swing levels drive S/R, S&D, and BOS annotations.
+indicator("Entry + Bubble + FVG + Supply Demand + TP1-3 + SL", overlay=true, max_boxes_count=40, max_labels_count=40)
+// Pengaturan
+fastLen = input.int(9, "EMA Cepat", minval=1)
+slowLen = input.int(21, "EMA Lambat", minval=2)
+rsiLen = input.int(14, "Periode RSI", minval=1)
+longRsiMin = input.float(52, "RSI minimum BUY")
+shortRsiMax = input.float(48, "RSI maksimum SELL")
+atrLen = input.int(14, "Periode ATR", minval=1)
+zoneAtr = input.float(0.20, "Setengah lebar zona entry (ATR)", minval=0.01, step=0.05)
+stopAtr = input.float(0.65, "SL minimum (ATR)", minval=0.1, step=0.05)
+maxStopAtr = input.float(1.0, "SL maksimum (ATR)", minval=0.2, step=0.1)
+swingLookback = input.int(3, "Panjang swing SL", minval=2)
+stopBufferAtr = input.float(0.10, "Buffer SL (ATR)", minval=0.0, step=0.05)
+tp1R = input.float(1.0, "TP1 (R)", minval=0.1, step=0.1)
+tp2R = input.float(2.0, "TP2 (R)", minval=0.1, step=0.1)
+tp3R = input.float(3.0, "TP3 (R)", minval=0.1, step=0.1)
+extendBars = input.int(30, "Panjang level (bar)", minval=1)
+pivotLen = input.int(5, "Panjang pivot", minval=1)
+srZoneAtr = input.float(0.5, "Ketebalan S/R (ATR)", minval=0.1, step=0.1)
+showFvg = input.bool(true, "Tampilkan FVG")
+adxLen = input.int(14, "Panjang ADX", minval=1)
+adxSmooth = input.int(14, "ADX smoothing", minval=1)
+adxMinEntry = input.float(20, "ADX minimum entry", minval=1, step=0.5)
+adxMinStrong = input.float(25, "ADX minimum STRONG", minval=1, step=0.5)
+minEmaGapAtr = input.float(0.1, "Jarak EMA untuk STRONG (ATR)", minval=0, step=0.05)
+showBubbles = input.bool(true, "Tampilkan bola")
+bubbleCooldown = input.int(2, "Jeda antar bola (bar)", minval=1)
+minBubbleScore = input.float(25, "Skor minimum bola", minval=0, maxval=100)
+mediumBubbleScore = input.float(50, "Skor bola sedang", minval=0, maxval=100)
+strongBubbleScore = input.float(75, "Skor STRONG", minval=0, maxval=100)
+highRiskThreshold = input.float(60, "Ambang HIGH RISK (%)", minval=0, maxval=100)
+// Indikator dasar
+fastEma = ta.ema(close, fastLen)
+slowEma = ta.ema(close, slowLen)
+rsiVal = ta.rsi(close, rsiLen)
+atrVal = ta.atr(atrLen) [plusDI, minusDI, adxVal] = ta.dmi(adxLen, adxSmooth)
+crossUp = ta.crossover(fastEma, slowEma)
+crossDown = ta.crossunder(fastEma, slowEma)
+trendUp = fastEma > slowEma
+trendDown = fastEma < slowEma
+emaGapAtr = atrVal > 0 ? math.abs(fastEma - slowEma) / atrVal : 0.0
+swingLow = ta.lowest(low, swingLookback)
+swingHigh = ta.highest(high, swingLookback)
+plot(fastEma, "EMA Cepat", color=color.teal)
+plot(slowEma, "EMA Lambat", color=color.orange)
+strongBuyTrend = trendUp and fastEma > fastEma[1] and slowEma >= slowEma[1] and plusDI > minusDI and adxVal >= adxMinStrong and emaGapAtr >= minEmaGapAtr
+strongSellTrend = trendDown and fastEma < fastEma[1] and slowEma <= slowEma[1] and minusDI > plusDI and adxVal >= adxMinStrong and emaGapAtr >= minEmaGapAtr
+// Supply dan demand
 pivotHigh = ta.pivothigh(high, pivotLen, pivotLen)
-pivotLow  = ta.pivotlow(low, pivotLen, pivotLen)
-var float lastSwingHigh = na
-var float lastSwingLow = na
-var line resistanceLine = na
-var line supportLine = na
+pivotLow = ta.pivotlow(low, pivotLen, pivotLen)
 var box supplyBox = na
 var box demandBox = na
-if not na(pivotHigh)
-    lastSwingHigh := pivotHigh
-    if showSR
-        if not na(resistanceLine)
-            line.delete(resistanceLine)
-        resistanceLine := line.new(bar_index - pivotLen, pivotHigh, bar_index, pivotHigh, extend=extend.right, color=color.new(color.red, 20), style=line.style_dashed, width=1)
-    if showSD
-        if not na(supplyBox)
-            box.delete(supplyBox)
-        supplyTop = high[pivotLen]
-        supplyBottom = math.min(open[pivotLen], close[pivotLen])
-        supplyBox := box.new(bar_index - pivotLen, supplyTop, bar_index, supplyBottom, extend=extend.right, bgcolor=color.new(color.red, 88), border_color=color.new(color.red, 45), text="SUPPLY", text_color=color.new(color.red, 10), text_size=size.tiny)
-if not na(pivotLow)
-    lastSwingLow := pivotLow
-    if showSR
-        if not na(supportLine)
-            line.delete(supportLine)
-        supportLine := line.new(bar_index - pivotLen, pivotLow, bar_index, pivotLow, extend=extend.right, color=color.new(color.lime, 20), style=line.style_dashed, width=1)
-    if showSD
-        if not na(demandBox)
-            box.delete(demandBox)
-        demandTop = math.max(open[pivotLen], close[pivotLen])
-        demandBottom = low[pivotLen]
-        demandBox := box.new(bar_index - pivotLen, demandTop, bar_index, demandBottom, extend=extend.right, bgcolor=color.new(color.green, 88), border_color=color.new(color.green, 45), text="DEMAND", text_color=color.new(color.lime, 10), text_size=size.tiny)
-
-// Three-candle imbalance (FVG). Most recent bullish and bearish gaps are shown.
-var box bullFvgBox = na
-var box bearFvgBox = na
-bullFvg = low > high[2]
-bearFvg = high < low[2]
-if showFVG and bullFvg
-    if not na(bullFvgBox)
-        box.delete(bullFvgBox)
-    bullFvgBox := box.new(bar_index - 2, low, bar_index, high[2], extend=extend.right, bgcolor=color.new(color.aqua, 88), border_color=color.new(color.aqua, 45), text="BULL FVG", text_color=color.aqua, text_size=size.tiny)
-if showFVG and bearFvg
-    if not na(bearFvgBox)
-        box.delete(bearFvgBox)
-    bearFvgBox := box.new(bar_index - 2, low[2], bar_index, high, extend=extend.right, bgcolor=color.new(color.orange, 88), border_color=color.new(color.orange, 45), text="BEAR FVG", text_color=color.orange, text_size=size.tiny)
-
-bosUp = showBOS and not na(lastSwingHigh) and ta.crossover(close, lastSwingHigh)
-bosDown = showBOS and not na(lastSwingLow) and ta.crossunder(close, lastSwingLow)
-plotshape(bosUp, title="Bullish BOS", text="BOS ↑", style=shape.labelup, location=location.belowbar, color=color.new(color.green, 15), textcolor=color.white, size=size.tiny)
-plotshape(bosDown, title="Bearish BOS", text="BOS ↓", style=shape.labeldown, location=location.abovebar, color=color.new(color.red, 15), textcolor=color.white, size=size.tiny)
-
-// Trade plan and partial target accounting: one third of the position is assigned to each TP.
-var bool inTrade = false
-var int direction = 0
-var float entryPrice = na
-var float stopPrice = na
-var float tp1Price = na
-var float tp2Price = na
-var float tp3Price = na
-var bool tp1Done = false
-var bool tp2Done = false
-var float tradePips = 0.0
-var float totalPips = 0.0
-var int closedTrades = 0
-var int wins = 0
-var line entryLine = na
-var line stopLine = na
-var line tp1Line = na
-var line tp2Line = na
-var line tp3Line = na
-var box entryZone = na
-
-if barstate.isconfirmed and inTrade
-    // If stop and one or more targets are touched on the same candle, assume SL first.
-    stopHit = direction == 1 ? low <= stopPrice : high >= stopPrice
-    tp1Hit = direction == 1 ? high >= tp1Price : low <= tp1Price
-    tp2Hit = direction == 1 ? high >= tp2Price : low <= tp2Price
-    tp3Hit = direction == 1 ? high >= tp3Price : low <= tp3Price
-    if stopHit
-        remainingFraction = 1.0 - (tp1Done ? 1.0 / 3.0 : 0.0) - (tp2Done ? 1.0 / 3.0 : 0.0)
-        stopResult = (direction == 1 ? stopPrice - entryPrice : entryPrice - stopPrice) / pipSize * remainingFraction
-        tradePips += stopResult
-        totalPips += stopResult
-        closedTrades += 1
-        if tradePips > 0
-            wins += 1
-        alert("XAUUSD " + mode + " STOP LOSS | " + syminfo.ticker + " | " + str.tostring(stopPrice, format.mintick) + " | trade " + str.tostring(tradePips, "#.0") + " pips | total " + str.tostring(totalPips, "#.0") + " pips", alert.freq_once_per_bar_close)
-        inTrade := false
-        if not na(entryLine)
-            line.set_x2(entryLine, bar_index), line.set_extend(entryLine, extend.none)
-        if not na(stopLine)
-            line.set_x2(stopLine, bar_index), line.set_extend(stopLine, extend.none)
-        if not na(tp1Line)
-            line.set_x2(tp1Line, bar_index), line.set_extend(tp1Line, extend.none)
-        if not na(tp2Line)
-            line.set_x2(tp2Line, bar_index), line.set_extend(tp2Line, extend.none)
-        if not na(tp3Line)
-            line.set_x2(tp3Line, bar_index), line.set_extend(tp3Line, extend.none)
-        if not na(entryZone)
-            box.set_right(entryZone, bar_index)
-        label.new(bar_index, stopPrice, "SL • " + str.tostring(tradePips, "#.0") + " pips", style=label.style_label_left, color=color.red, textcolor=color.white)
+var float lastSupplyTop = na
+var float lastSupplyBottom = na
+var float lastDemandTop = na
+var float lastDemandBottom = na
+if not na(pivotHigh) and not na(atrVal[pivotLen])
+    if not na(supplyBox)
+        box.delete(supplyBox)
+    lastSupplyTop := pivotHigh
+    lastSupplyBottom := pivotHigh - atrVal[pivotLen] * srZoneAtr
+    supplyBox := box.new(          left=bar_index - pivotLen,          top=lastSupplyTop,          right=bar_index + extendBars,          bottom=lastSupplyBottom,          bgcolor=color.new(color.red, 86),          border_color=color.new(color.red, 35),          text="SUPPLY / RESISTANCE",          text_size=size.tiny,          text_color=color.red)
+if not na(pivotLow) and not na(atrVal[pivotLen])
+    if not na(demandBox)
+        box.delete(demandBox)
+    lastDemandBottom := pivotLow
+    lastDemandTop := pivotLow + atrVal[pivotLen] * srZoneAtr
+    demandBox := box.new(          left=bar_index - pivotLen,          top=lastDemandTop,          right=bar_index + extendBars,          bottom=lastDemandBottom,          bgcolor=color.new(color.green, 86),          border_color=color.new(color.green, 35),          text="DEMAND / SUPPORT",          text_size=size.tiny,          text_color=color.green)
+if not na(supplyBox)
+    box.set_right(supplyBox, bar_index + extendBars)
+if not na(demandBox)
+    box.set_right(demandBox, bar_index + extendBars)
+// FVG
+bullishFvg = showFvg and bar_index >= 2 and low > high[2]
+bearishFvg = showFvg and bar_index >= 2 and high < low[2]
+var box bullishFvgBox = na
+var box bearishFvgBox = na
+if bullishFvg
+    if not na(bullishFvgBox)
+        box.delete(bullishFvgBox)
+    bullishFvgBox := box.new(          left=bar_index - 2,          top=low,          right=bar_index + extendBars,          bottom=high[2],          bgcolor=color.new(color.aqua, 85),          border_color=color.new(color.aqua, 30),          text="FVG BULLISH",          text_size=size.tiny,          text_color=color.aqua)
+if bearishFvg
+    if not na(bearishFvgBox)
+        box.delete(bearishFvgBox)
+    bearishFvgBox := box.new(          left=bar_index - 2,          top=low[2],          right=bar_index + extendBars,          bottom=high,          bgcolor=color.new(color.orange, 85),          border_color=color.new(color.orange, 30),          text="FVG BEARISH",          text_size=size.tiny,          text_color=color.orange)
+if not na(bullishFvgBox)
+    box.set_right(bullishFvgBox, bar_index + extendBars)
+if not na(bearishFvgBox)
+    box.set_right(bearishFvgBox, bar_index + extendBars)
+// Deteksi sentuhan zona
+touchDemand = not na(lastDemandBottom) and not na(lastDemandTop) and low <= lastDemandTop and high >= lastDemandBottom and close >= lastDemandBottom
+touchSupply = not na(lastSupplyBottom) and not na(lastSupplyTop) and high >= lastSupplyBottom and low <= lastSupplyTop and close <= lastSupplyTop
+touchBullFvg = showFvg and not na(bullishFvgBox) and low <= box.get_top(bullishFvgBox) and high >= box.get_bottom(bullishFvgBox)
+touchBearFvg = showFvg and not na(bearishFvgBox) and high >= box.get_bottom(bearishFvgBox) and low <= box.get_top(bearishFvgBox)
+longPullback = trendUp and low <= fastEma and close > fastEma and close > open
+shortPullback = trendDown and high >= fastEma and close < fastEma and close < open
+longSetup = trendUp and plusDI > minusDI and adxVal >= adxMinEntry and close > open and rsiVal >= longRsiMin and (crossUp or touchDemand or touchBullFvg or longPullback)
+shortSetup = trendDown and minusDI > plusDI and adxVal >= adxMinEntry and close < open and rsiVal <= shortRsiMax and (crossDown or touchSupply or touchBearFvg or shortPullback)
+// Skor sinyal dan bubble
+volAverage = ta.sma(volume, 20)
+relVolume = not na(volAverage) and volAverage > 0 ? volume / volAverage : na
+bodyAtr = atrVal > 0 ? math.abs(close - open) / atrVal : 0.0
+float volumeScore = not na(relVolume) ? math.min(relVolume / 1.5, 1.0) * 20.0 : 0.0
+float buyTrendScore = trendUp ? (close > fastEma ? 25.0 : 12.5) : 0.0
+float sellTrendScore = trendDown ? (close < fastEma ? 25.0 : 12.5) : 0.0
+float buyMomentumScore = close > open ? math.min(bodyAtr / 0.7, 1.0) * 20.0 : 0.0
+float sellMomentumScore = close < open ? math.min(bodyAtr / 0.7, 1.0) * 20.0 : 0.0
+float buyRsiScore = rsiVal >= 55 and rsiVal <= 70 ? 15.0 : rsiVal >= longRsiMin and rsiVal < 55 ? 8.0 : rsiVal > 70 and rsiVal <= 75 ? 8.0 : 0.0
+float sellRsiScore = rsiVal >= 30 and rsiVal <= 45 ? 15.0 : rsiVal > 45 and rsiVal <= shortRsiMax ? 8.0 : rsiVal >= 25 and rsiVal < 30 ? 8.0 : 0.0
+buyZoneScore = touchDemand or touchBullFvg ? 20.0 : 0.0
+sellZoneScore = touchSupply or touchBearFvg ? 20.0 : 0.0
+buyScore = math.round(math.min(100.0, buyTrendScore + volumeScore + buyMomentumScore + buyRsiScore + buyZoneScore))
+sellScore = math.round(math.min(100.0, sellTrendScore + volumeScore + sellMomentumScore + sellRsiScore + sellZoneScore))
+var int lastBuyBubbleBar = na
+var int lastSellBubbleBar = na
+buyReady = na(lastBuyBubbleBar) or bar_index - lastBuyBubbleBar >= bubbleCooldown
+sellReady = na(lastSellBubbleBar) or bar_index - lastSellBubbleBar >= bubbleCooldown
+buyPotential = showBubbles and barstate.isconfirmed and trendUp and close > fastEma and close > open and rsiVal >= longRsiMin and buyScore >= minBubbleScore and buyReady
+sellPotential = showBubbles and barstate.isconfirmed and trendDown and close < fastEma and close < open and rsiVal <= shortRsiMax and sellScore >= minBubbleScore and sellReady
+strongBuyBubble = buyPotential and buyScore >= strongBubbleScore and strongBuyTrend
+strongSellBubble = sellPotential and sellScore >= strongBubbleScore and strongSellTrend
+mediumBuyBubble = buyPotential and not strongBuyBubble and buyScore >= mediumBubbleScore
+mediumSellBubble = sellPotential and not strongSellBubble and sellScore >= mediumBubbleScore
+smallBuyBubble = buyPotential and not strongBuyBubble and buyScore < mediumBubbleScore
+smallSellBubble = sellPotential and not strongSellBubble and sellScore < mediumBubbleScore
+plotshape(smallBuyBubble, "BUY", shape.circle, location.belowbar, color.new(color.green, 20), text="BUY", textcolor=color.white, size=size.small)
+plotshape(mediumBuyBubble, "BUY Medium", shape.circle, location.belowbar, color.green, text="BUY", textcolor=color.white, size=size.normal)
+plotshape(strongBuyBubble, "STRONG BUY", shape.circle, location.belowbar, color.lime, text="STRONG", textcolor=color.white, size=size.large)
+plotshape(smallSellBubble, "SELL", shape.circle, location.abovebar, color.new(color.red, 20), text="SELL", textcolor=color.white, size=size.small)
+plotshape(mediumSellBubble, "SELL Medium", shape.circle, location.abovebar, color.maroon, text="SELL", textcolor=color.white, size=size.normal)
+plotshape(strongSellBubble, "STRONG SELL", shape.circle, location.abovebar, color.red, text="STRONG", textcolor=color.white, size=size.large)
+if smallBuyBubble or mediumBuyBubble or strongBuyBubble
+    lastBuyBubbleBar := bar_index
+if smallSellBubble or mediumSellBubble or strongSellBubble
+    lastSellBubbleBar := bar_index
+// Status posisi
+var int activeDir = 0
+var int entryBar = na
+var int lastExitBar = na
+var int lastStoppedDir = 0
+var int tp1HitBar = na
+var float activeEntry = na
+var float activeStop = na
+var float activeTp1 = na
+var float activeTp2 = na
+var float activeTp3 = na
+var float activeZoneTop = na
+var float activeZoneBottom = na
+var float lastRiskPct = na
+var bool tp1Reached = false
+var bool tp2Reached = false
+var bool tp3Reached = false
+var bool entryZoneClosed = false
+var box entryBox = na
+var box stopAreaBox = na
+var box tp1AreaBox = na
+var box tp2AreaBox = na
+var box tp3AreaBox = na
+// TP dan SL
+bool stopHit = false
+bool tp1Touch = false
+bool tp2Touch = false
+bool tp3Touch = false
+if activeDir == 1
+    stopHit := low <= activeStop
+    tp1Touch := high >= activeTp1
+    tp2Touch := high >= activeTp2
+    tp3Touch := high >= activeTp3
+else
+if activeDir == -1
+    stopHit := high >= activeStop
+    tp1Touch := low <= activeTp1
+    tp2Touch := low <= activeTp2
+    tp3Touch := low <= activeTp3
+validTradeBar = activeDir != 0 and not na(entryBar) and bar_index > entryBar
+tp1Event = validTradeBar and tp1Touch and not tp1Reached and not stopHit
+tp2Event = validTradeBar and tp2Touch and not tp2Reached and not stopHit
+tp3Event = validTradeBar and tp3Touch and not tp3Reached and not stopHit
+if tp1Event or tp2Event or tp3Event
+    if tp1Touch
+        tp1Reached := true
+        tp1HitBar := bar_index
+        if not na(tp1AreaBox)
+            box.set_text(tp1AreaBox, "TP1 HIT")
+    if tp2Touch
+        tp2Reached := true
+        if not na(tp2AreaBox)
+            box.set_text(tp2AreaBox, "TP2 HIT")
+    if tp3Touch
+        tp3Reached := true
+        if not na(tp3AreaBox)
+            box.set_text(tp3AreaBox, "TP3 HIT")
+closedByStop = validTradeBar and stopHit
+closedByTp = validTradeBar and tp3Event
+// Entry zone berhenti memanjang saat harga keluar dari zona
+entryZoneExited = activeDir != 0 and not entryZoneClosed and not na(activeZoneTop) and (close > activeZoneTop or close < activeZoneBottom)
+if entryZoneExited
+    entryZoneClosed := true
+    if not na(entryBox)
+        box.set_right(entryBox, bar_index)
+// Batalkan posisi jika harga keluar dari sisi zona yang merugikan
+zoneExited = activeDir == 1 and not na(activeZoneBottom) and close < activeZoneBottom
+zoneExited := zoneExited or (activeDir == -1 and not na(activeZoneTop) and close > activeZoneTop)
+closedByZone = validTradeBar and zoneExited and not closedByStop and not closedByTp
+// Setelah TP1, arah berlawanan perlu terkonfirmasi pada bar berikutnya
+afterTp1 = tp1Reached and not na(tp1HitBar) and bar_index > tp1HitBar
+confirmedDown = trendDown and fastEma < fastEma[1] and slowEma <= slowEma[1] and minusDI > plusDI and adxVal >= adxMinEntry and close < open and rsiVal <= shortRsiMax
+confirmedUp = trendUp and fastEma > fastEma[1] and slowEma >= slowEma[1] and plusDI > minusDI and adxVal >= adxMinEntry and close > open and rsiVal >= longRsiMin
+reverseToShort = activeDir == 1 and barstate.isconfirmed and not tp1Event and (afterTp1 ? confirmedDown : crossDown and minusDI > plusDI and adxVal >= adxMinEntry and close < open and rsiVal <= shortRsiMax)
+reverseToLong = activeDir == -1 and barstate.isconfirmed and not tp1Event and (afterTp1 ? confirmedUp : crossUp and plusDI > minusDI and adxVal >= adxMinEntry and close > open and rsiVal >= longRsiMin)
+closedByTrend = (reverseToLong or reverseToShort) and not closedByStop and not closedByTp and not closedByZone
+// Sinyal entry dan re-entry setelah SL
+reentryLong = lastStoppedDir == 1 and trendUp and plusDI > minusDI and adxVal >= adxMinEntry and close > fastEma and close > open and rsiVal >= longRsiMin
+reentryShort = lastStoppedDir == -1 and trendDown and minusDI > plusDI and adxVal >= adxMinEntry and close < fastEma and close < open and rsiVal <= shortRsiMax
+canOpenAfterExit = na(lastExitBar) or bar_index > lastExitBar
+longSignal = barstate.isconfirmed and not closedByStop and not closedByZone and ((activeDir == 0 and canOpenAfterExit and (longSetup or reentryLong)) or reverseToLong)
+shortSignal = barstate.isconfirmed and not closedByStop and not closedByZone and ((activeDir == 0 and canOpenAfterExit and (shortSetup or reentryShort)) or reverseToShort)
+// Tutup posisi lama
+if closedByStop or closedByTp or closedByZone or closedByTrend
+    if closedByStop
+        lastStoppedDir := activeDir
     else
-        if tp1Hit and not tp1Done
-            targetPips1 = (direction == 1 ? tp1Price - entryPrice : entryPrice - tp1Price) / pipSize / 3.0
-            tradePips += targetPips1
-            totalPips += targetPips1
-            tp1Done := true
-            alert("XAUUSD TP1 | " + syminfo.ticker + " | " + str.tostring(tp1Price, format.mintick) + " | +" + str.tostring(targetPips1, "#.0") + " weighted pips | total " + str.tostring(totalPips, "#.0"), alert.freq_once_per_bar_close)
-            label.new(bar_index, tp1Price, "TP1 ✓", style=label.style_label_left, color=color.new(color.green, 15), textcolor=color.white)
-        if tp2Hit and not tp2Done
-            targetPips2 = (direction == 1 ? tp2Price - entryPrice : entryPrice - tp2Price) / pipSize / 3.0
-            tradePips += targetPips2
-            totalPips += targetPips2
-            tp2Done := true
-            alert("XAUUSD TP2 | " + syminfo.ticker + " | " + str.tostring(tp2Price, format.mintick) + " | +" + str.tostring(targetPips2, "#.0") + " weighted pips | total " + str.tostring(totalPips, "#.0"), alert.freq_once_per_bar_close)
-            label.new(bar_index, tp2Price, "TP2 ✓", style=label.style_label_left, color=color.new(color.green, 10), textcolor=color.white)
-        if tp3Hit
-            targetPips3 = (direction == 1 ? tp3Price - entryPrice : entryPrice - tp3Price) / pipSize / 3.0
-            tradePips += targetPips3
-            totalPips += targetPips3
-            closedTrades += 1
-            if tradePips > 0
-                wins += 1
-            alert("XAUUSD TP3 | " + syminfo.ticker + " | " + str.tostring(tp3Price, format.mintick) + " | trade " + str.tostring(tradePips, "#.0") + " pips | total " + str.tostring(totalPips, "#.0") + " pips", alert.freq_once_per_bar_close)
-            inTrade := false
-            if not na(entryLine)
-                line.set_x2(entryLine, bar_index), line.set_extend(entryLine, extend.none)
-            if not na(stopLine)
-                line.set_x2(stopLine, bar_index), line.set_extend(stopLine, extend.none)
-            if not na(tp1Line)
-                line.set_x2(tp1Line, bar_index), line.set_extend(tp1Line, extend.none)
-            if not na(tp2Line)
-                line.set_x2(tp2Line, bar_index), line.set_extend(tp2Line, extend.none)
-            if not na(tp3Line)
-                line.set_x2(tp3Line, bar_index), line.set_extend(tp3Line, extend.none)
-            if not na(entryZone)
-                box.set_right(entryZone, bar_index)
-            label.new(bar_index, tp3Price, "TP3 • trade " + str.tostring(tradePips, "#.0") + " pips", style=label.style_label_left, color=color.green, textcolor=color.white)
-
-newBuy = barstate.isconfirmed and not inTrade and buySetup
-newSell = barstate.isconfirmed and not inTrade and sellSetup
-if newBuy or newSell
-    direction := newBuy ? 1 : -1
-    entryPrice := close
-    riskDistance = math.max(atrVal * slAtrMult, syminfo.mintick)
-    stopPrice := entryPrice - direction * riskDistance
-    tp1Price := entryPrice + direction * riskDistance * tp1RR
-    tp2Price := entryPrice + direction * riskDistance * tp2RR
-    tp3Price := entryPrice + direction * riskDistance * tp3RR
-    inTrade := true
-    tp1Done := false
-    tp2Done := false
-    tradePips := 0.0
-
-    if not na(entryLine)
-        line.delete(entryLine)
-    if not na(stopLine)
-        line.delete(stopLine)
-    if not na(tp1Line)
-        line.delete(tp1Line)
-    if not na(tp2Line)
-        line.delete(tp2Line)
-    if not na(tp3Line)
-        line.delete(tp3Line)
-    if not na(entryZone)
-        box.delete(entryZone)
-
-    zoneHalf = atrVal * zoneAtrWidth
-    sideColor = direction == 1 ? color.green : color.red
-    entryZone := box.new(bar_index, entryPrice + zoneHalf, bar_index + 1, entryPrice - zoneHalf, extend=extend.right, bgcolor=color.new(sideColor, 86), border_color=color.new(sideColor, 35), text="ENTRY ZONE", text_color=color.white, text_size=size.tiny)
-    entryLine := line.new(bar_index, entryPrice, bar_index + 1, entryPrice, extend=extend.right, color=color.aqua, width=2)
-    stopLine := line.new(bar_index, stopPrice, bar_index + 1, stopPrice, extend=extend.right, color=color.red, style=line.style_dashed)
-    tp1Line := line.new(bar_index, tp1Price, bar_index + 1, tp1Price, extend=extend.right, color=color.new(color.lime, 45), style=line.style_dotted)
-    tp2Line := line.new(bar_index, tp2Price, bar_index + 1, tp2Price, extend=extend.right, color=color.new(color.lime, 25), style=line.style_dotted)
-    tp3Line := line.new(bar_index, tp3Price, bar_index + 1, tp3Price, extend=extend.right, color=color.lime, width=2)
-    side = direction == 1 ? "BUY" : "SELL"
-    label.new(bar_index, direction == 1 ? low : high, side + " • " + mode + "\nEntry " + str.tostring(entryPrice, format.mintick) + "\nSL " + str.tostring(stopPrice, format.mintick) + "\nTP1 " + str.tostring(tp1Price, format.mintick) + "\nTP2 " + str.tostring(tp2Price, format.mintick) + "\nTP3 " + str.tostring(tp3Price, format.mintick), style=direction == 1 ? label.style_label_up : label.style_label_down, color=sideColor, textcolor=color.white)
-    alert("XAUUSD " + side + " | mode " + mode + " | " + syminfo.ticker + " " + timeframe.period + " | entry " + str.tostring(entryPrice, format.mintick) + " | zone " + str.tostring(entryPrice - zoneHalf, format.mintick) + "–" + str.tostring(entryPrice + zoneHalf, format.mintick) + " | SL " + str.tostring(stopPrice, format.mintick) + " | TP1 " + str.tostring(tp1Price, format.mintick) + " | TP2 " + str.tostring(tp2Price, format.mintick) + " | TP3 " + str.tostring(tp3Price, format.mintick), alert.freq_once_per_bar_close)
-
-plotshape(newBuy, title="BUY signal", text="BUY", style=shape.labelup, location=location.belowbar, color=color.green, textcolor=color.white, size=size.tiny)
-plotshape(newSell, title="SELL signal", text="SELL", style=shape.labeldown, location=location.abovebar, color=color.red, textcolor=color.white, size=size.tiny)
-
-// On-chart dashboard summarizing the active plan and realized weighted pips.
-var table dashboard = table.new(position.top_right, 2, 9, border_width=1)
+        lastStoppedDir := 0
+    if not na(entryBox)
+        box.set_right(entryBox, bar_index)
+    if not na(stopAreaBox)
+        box.set_right(stopAreaBox, bar_index)
+    if not na(tp1AreaBox)
+        box.set_right(tp1AreaBox, bar_index)
+    if not na(tp2AreaBox)
+        box.set_right(tp2AreaBox, bar_index)
+    if not na(tp3AreaBox)
+        box.set_right(tp3AreaBox, bar_index)
+    activeDir := 0
+    entryBar := na
+    activeEntry := na
+    activeStop := na
+    activeTp1 := na
+    activeTp2 := na
+    activeTp3 := na
+    activeZoneTop := na
+    activeZoneBottom := na
+    tp1Reached := false
+    tp2Reached := false
+    tp3Reached := false
+    tp1HitBar := na
+    entryZoneClosed := false
+    lastExitBar := bar_index
+// Buka posisi dan gambar zona entry, SL, dan TP
+if longSignal or shortSignal
+    if not na(entryBox)
+        box.delete(entryBox)
+    if not na(stopAreaBox)
+        box.delete(stopAreaBox)
+    if not na(tp1AreaBox)
+        box.delete(tp1AreaBox)
+    if not na(tp2AreaBox)
+        box.delete(tp2AreaBox)
+    if not na(tp3AreaBox)
+        box.delete(tp3AreaBox)
+    int direction = longSignal ? 1 : -1
+    float entry = close
+    float baseRisk = atrVal * stopAtr
+    float riskCap = atrVal * math.max(stopAtr, maxStopAtr)
+    float swingStop = direction == 1 ? swingLow - atrVal * stopBufferAtr : swingHigh + atrVal * stopBufferAtr
+    float swingRisk = direction == 1 ? entry - swingStop : swingStop - entry
+    float riskDistance = math.min(math.max(baseRisk, swingRisk), riskCap)
+    float stop = entry - direction * riskDistance
+    float target1 = entry + direction * riskDistance * tp1R
+    float target2 = entry + direction * riskDistance * tp2R
+    float target3 = entry + direction * riskDistance * tp3R
+    int endBar = bar_index + extendBars
+    activeDir := direction
+    entryBar := bar_index
+    activeEntry := entry
+    activeStop := stop
+    activeTp1 := target1
+    activeTp2 := target2
+    activeTp3 := target3
+    activeZoneTop := entry + atrVal * zoneAtr
+    activeZoneBottom := entry - atrVal * zoneAtr
+    tp1Reached := false
+    tp2Reached := false
+    tp3Reached := false
+    tp1HitBar := na
+    entryZoneClosed := false
+    lastStoppedDir := 0
+    float signalScore = direction == 1 ? buyScore : sellScore
+    lastRiskPct := math.round(math.min(100.0, 70.0 - signalScore * 0.3))
+    color sideColor = direction == 1 ? color.lime : color.red
+    string sideText = direction == 1 ? "BUY" : "SELL"
+    entryBox := box.new(          left=bar_index,          top=activeZoneTop,          right=endBar,          bottom=activeZoneBottom,          bgcolor=color.new(sideColor, 85),          border_color=color.new(sideColor, 35),          text=sideText + " ENTRY",          text_size=size.tiny,          text_color=sideColor)
+    stopAreaBox := box.new(          left=bar_index,          top=math.max(entry, stop),          right=endBar,          bottom=math.min(entry, stop),          bgcolor=color.new(color.red, 82),          border_color=color.new(color.red, 35),          text="STOP LOSS",          text_size=size.tiny,          text_color=color.red)
+    tp1AreaBox := box.new(          left=bar_index,          top=math.max(entry, target1),          right=endBar,          bottom=math.min(entry, target1),          bgcolor=color.new(color.lime, 82),          border_color=color.new(color.lime, 35),          text="TP1",          text_size=size.tiny,          text_color=color.lime)
+    tp2AreaBox := box.new(          left=bar_index,          top=math.max(target1, target2),          right=endBar,          bottom=math.min(target1, target2),          bgcolor=color.new(color.green, 82),          border_color=color.new(color.green, 35),          text="TP2",          text_size=size.tiny,          text_color=color.green)
+    tp3AreaBox := box.new(          left=bar_index,          top=math.max(target2, target3),          right=endBar,          bottom=math.min(target2, target3),          bgcolor=color.new(color.teal, 82),          border_color=color.new(color.teal, 35),          text="TP3",          text_size=size.tiny,          text_color=color.teal)
+    label.new(bar_index, entry, sideText, style=direction == 1 ? label.style_label_up : label.style_label_down, color=sideColor, textcolor=color.white, size=size.tiny)
+// Perpanjang kotak selama posisi aktif; zona entry berhenti saat harga keluar darinya
+if activeDir != 0
+    int rightNow = bar_index + extendBars
+    if not entryZoneClosed and not na(entryBox)
+        box.set_right(entryBox, rightNow)
+    if not na(stopAreaBox)
+        box.set_right(stopAreaBox, rightNow)
+    if not na(tp1AreaBox)
+        box.set_right(tp1AreaBox, rightNow)
+    if not na(tp2AreaBox)
+        box.set_right(tp2AreaBox, rightNow)
+    if not na(tp3AreaBox)
+        box.set_right(tp3AreaBox, rightNow)
+// Level harga aktif
+plot(activeDir != 0 ? activeEntry : na, "Entry", color=color.blue, style=plot.style_linebr)
+plot(activeDir != 0 ? activeStop : na, "Stop Loss", color=color.red, style=plot.style_linebr)
+plot(activeDir != 0 ? activeTp1 : na, "TP1", color=color.lime, style=plot.style_linebr)
+plot(activeDir != 0 ? activeTp2 : na, "TP2", color=color.green, style=plot.style_linebr)
+plot(activeDir != 0 ? activeTp3 : na, "TP3", color=color.teal, style=plot.style_linebr)
+// Panel risiko
+var table riskTable = table.new(position.top_right, 1, 2, border_width=1)
 if barstate.islast
-    table.cell(dashboard, 0, 0, "XAUUSD • " + mode, bgcolor=color.rgb(22, 27, 36), text_color=color.white)
-    table.cell(dashboard, 1, 0, inTrade ? (direction == 1 ? "BUY ACTIVE" : "SELL ACTIVE") : "WAIT", bgcolor=inTrade ? (direction == 1 ? color.new(color.green, 25) : color.new(color.red, 25)) : color.rgb(45, 50, 60), text_color=color.white)
-    table.cell(dashboard, 0, 1, "Entry", text_color=color.silver)
-    table.cell(dashboard, 1, 1, inTrade ? str.tostring(entryPrice, format.mintick) : "—", text_color=color.white)
-    table.cell(dashboard, 0, 2, "Stop loss", text_color=color.silver)
-    table.cell(dashboard, 1, 2, inTrade ? str.tostring(stopPrice, format.mintick) : "—", text_color=color.red)
-    table.cell(dashboard, 0, 3, "TP1 / TP2 / TP3", text_color=color.silver)
-    table.cell(dashboard, 1, 3, inTrade ? str.tostring(tp1Price, format.mintick) + " / " + str.tostring(tp2Price, format.mintick) + " / " + str.tostring(tp3Price, format.mintick) : "—", text_color=color.lime)
-    table.cell(dashboard, 0, 4, "Structure", text_color=color.silver)
-    table.cell(dashboard, 1, 4, bosUp ? "BULL BOS" : bosDown ? "BEAR BOS" : "—", text_color=bosUp ? color.lime : bosDown ? color.red : color.silver)
-    table.cell(dashboard, 0, 5, "TP progress", text_color=color.silver)
-    table.cell(dashboard, 1, 5, inTrade ? (tp1Done ? "TP1 ✓ " : "TP1 · ") + (tp2Done ? "TP2 ✓" : "TP2 ·") : "—", text_color=color.white)
-    table.cell(dashboard, 0, 6, "Trade pips*", text_color=color.silver)
-    table.cell(dashboard, 1, 6, str.tostring(tradePips, "#.0"), text_color=tradePips >= 0 ? color.lime : color.red)
-    table.cell(dashboard, 0, 7, "Total pips*", text_color=color.silver)
-    table.cell(dashboard, 1, 7, str.tostring(totalPips, "#.0"), text_color=totalPips >= 0 ? color.lime : color.red)
-    table.cell(dashboard, 0, 8, "Closed / win rate", text_color=color.silver)
-    table.cell(dashboard, 1, 8, str.tostring(closedTrades) + " / " + (closedTrades > 0 ? str.tostring(wins * 100.0 / closedTrades, "#.0") + "%" : "—"), text_color=color.white)
-
-alertcondition(newBuy, "XAUUSD BUY", "XAUUSD BUY setup confirmed; see indicator dashboard for levels.")
-alertcondition(newSell, "XAUUSD SELL", "XAUUSD SELL setup confirmed; see indicator dashboard for levels.")
-alertcondition(bosUp, "Bullish BOS", "Bullish break of structure confirmed.")
-alertcondition(bosDown, "Bearish BOS", "Bearish break of structure confirmed.")
+    table.cell(riskTable, 0, 0, "RISIKO SETUP", bgcolor=color.gray, text_color=color.white, text_size=size.tiny)
+    if na(lastRiskPct)
+        table.cell(riskTable, 0, 1, "Menunggu sinyal", bgcolor=color.new(color.gray, 20), text_color=color.white, text_size=size.tiny)
+    else
+        color riskColor = lastRiskPct >= highRiskThreshold ? color.red : color.green
+        string riskLevel = lastRiskPct >= highRiskThreshold ? "HIGH RISK" : "LOW RISK"
+        table.cell(riskTable, 0, 1, str.tostring(lastRiskPct, "#") + "% - " + riskLevel, bgcolor=riskColor, text_color=color.white, text_size=size.tiny)
+// Alert
+alertcondition(longSignal, "Sinyal BUY", "Entry BUY terkonfirmasi")
+alertcondition(shortSignal, "Sinyal SELL", "Entry SELL terkonfirmasi")
+alertcondition(tp1Event, "TP1 tersentuh", "TP1 tersentuh; tunggu konfirmasi arah")
+alertcondition(tp2Event, "TP2 tersentuh", "TP2 tersentuh")
+alertcondition(closedByTp, "TP3 tersentuh", "TP3 tersentuh - posisi selesai")
+alertcondition(closedByStop, "SL tersentuh", "SL tersentuh - posisi selesai")
+alertcondition(closedByZone, "Zona entry invalid", "Setup dibatalkan karena harga menembus sisi zona yang merugikan")
+alertcondition(closedByTrend, "Perubahan arah terkonfirmasi", "Arah berlawanan terkonfirmasi")
