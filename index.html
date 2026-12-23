@@ -4,11 +4,20 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#090b0f">
+  <meta name="description" content="Terminal XAUUSD dengan chart, sinyal, dan kalkulator risiko.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="XAUUSD Signal">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>XAUUSD Live Signal Terminal</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22><rect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%23f59e0b%22/><text x=%2232%22 y=%2241%22 text-anchor=%22middle%22 font-size=%2224%22 font-family=%22Arial%22 font-weight=%22700%22 fill=%22%230f172a%22>XAU</text></svg>">
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     body { background:#090b0f; }
     .card { background:#11151c; border:1px solid #232a36; }
+    .monitor-pulse { box-shadow: 0 0 0 rgba(16,185,129,.5); animation: monitorPulse 1.8s infinite; }
+    @keyframes monitorPulse { 70% { box-shadow:0 0 0 8px rgba(16,185,129,0); } 100% { box-shadow:0 0 0 0 rgba(16,185,129,0); } }
   </style>
 </head>
 <body class="min-h-screen text-slate-200">
@@ -19,9 +28,11 @@
         <div><h1 class="font-bold text-white">XAUUSD Live Signal Terminal</h1><p class="text-xs text-slate-400">Live chart • technical rating • BUY plan</p></div>
       </div>
       <div class="flex items-center gap-1 rounded-xl border border-slate-700 bg-slate-900 p-1">
+        <button id="installApp" class="rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-bold text-slate-950">Pasang App</button>
         <button class="tf rounded-lg px-3 py-1.5 text-xs" data-tf="1" data-label="M1">M1</button>
         <button class="tf rounded-lg px-3 py-1.5 text-xs" data-tf="5" data-label="M5">M5</button>
         <button class="tf rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-bold text-slate-950" data-tf="15" data-label="M15">M15</button>
+        <button class="tf rounded-lg px-3 py-1.5 text-xs" data-tf="30" data-label="M30">M30</button>
         <button class="tf rounded-lg px-3 py-1.5 text-xs" data-tf="60" data-label="H1">H1</button>
         <button class="tf rounded-lg px-3 py-1.5 text-xs" data-tf="240" data-label="H4">H4</button>
       </div>
@@ -66,6 +77,41 @@
     </section>
 
     <aside class="flex flex-col gap-4 lg:col-span-4">
+      <section class="card rounded-2xl p-5">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <h2 class="text-sm font-bold text-white">Sinyal Otomatis</h2>
+            <p class="mt-1 text-[11px] text-slate-400">EMA 9/21 + RSI + ATR • data Gold Futures GC=F</p>
+          </div>
+          <span id="monitorDot" class="mt-1 h-2.5 w-2.5 rounded-full bg-slate-600"></span>
+        </div>
+        <div class="mt-4 grid grid-cols-2 gap-2">
+          <select id="monitorTf" class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white">
+            <option value="1m">M1</option>
+            <option value="5m">M5</option>
+            <option value="15m" selected>M15</option>
+            <option value="30m">M30</option>
+            <option value="60m">H1</option>
+            <option value="240m">H4</option>
+          </select>
+          <button id="toggleMonitor" class="rounded-lg bg-emerald-500 px-3 py-2 text-xs font-bold text-slate-950">MULAI MONITOR</button>
+        </div>
+        <div class="mt-3 rounded-xl border border-slate-700 bg-slate-900 p-3">
+          <div class="flex items-center justify-between">
+            <div id="autoDirection" class="text-lg font-black text-slate-400">MENUNGGU</div>
+            <div id="autoPrice" class="font-mono text-sm text-white">—</div>
+          </div>
+          <div class="mt-2 grid grid-cols-4 gap-1 text-center text-[10px]">
+            <div class="rounded border border-red-900/60 p-2"><span class="text-slate-500">SL</span><div id="autoSl" class="mt-1 font-mono text-red-400">—</div></div>
+            <div class="rounded border border-emerald-900/60 p-2"><span class="text-slate-500">TP1</span><div id="autoTp1" class="mt-1 font-mono text-emerald-400">—</div></div>
+            <div class="rounded border border-emerald-900/60 p-2"><span class="text-slate-500">TP2</span><div id="autoTp2" class="mt-1 font-mono text-emerald-400">—</div></div>
+            <div class="rounded border border-emerald-900/60 p-2"><span class="text-slate-500">TP3</span><div id="autoTp3" class="mt-1 font-mono text-emerald-400">—</div></div>
+          </div>
+        </div>
+        <p id="monitorStatus" class="mt-2 text-[10px] text-slate-500">Notifikasi browser aktif setelah izin diberikan.</p>
+        <div id="signalHistory" class="mt-3 max-h-28 space-y-1 overflow-y-auto"></div>
+      </section>
+
       <section class="card overflow-hidden rounded-2xl">
         <div class="border-b border-slate-800 px-4 py-3">
           <h2 class="text-sm font-bold text-white">Live Technical Rating</h2>
@@ -89,7 +135,278 @@
     </aside>
   </main>
 
+  <div id="installHelp" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-4" role="dialog" aria-modal="true" aria-labelledby="installTitle">
+    <div class="card w-full max-w-md rounded-2xl p-5 shadow-2xl">
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <h2 id="installTitle" class="font-bold text-white">Tambahkan ke layar utama</h2>
+          <p class="mt-1 text-xs text-slate-400">Pasang XAUUSD Signal agar mudah dibuka seperti aplikasi.</p>
+        </div>
+        <button id="closeInstallHelp" class="rounded-lg px-2 py-1 text-slate-400 hover:bg-slate-800" aria-label="Tutup">✕</button>
+      </div>
+      <div class="mt-4 space-y-3 text-sm">
+        <div class="rounded-xl border border-slate-700 bg-slate-900 p-3">
+          <p class="font-bold text-amber-400">Android</p>
+          <p class="mt-1 text-xs leading-relaxed text-slate-300">Buka situs ini di Chrome, ketuk <strong>Pasang App</strong> atau menu ⋮, pilih <strong>Install app</strong> / <strong>Add to Home screen</strong>, lalu konfirmasi.</p>
+        </div>
+        <div class="rounded-xl border border-slate-700 bg-slate-900 p-3">
+          <p class="font-bold text-amber-400">iPhone / iPad</p>
+          <p class="mt-1 text-xs leading-relaxed text-slate-300">Buka situs ini di Safari, ketuk tombol <strong>Bagikan</strong> (□↑), pilih <strong>Add to Home Screen</strong>, aktifkan <strong>Open as Web App</strong> bila muncul, lalu ketuk <strong>Add</strong>.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script>
+    const STORAGE_KEY = 'xauusd-terminal-settings';
+    const HISTORY_KEY = 'xauusd-terminal-history';
+    let monitorTimer = null;
+    let monitorRunning = false;
+    let monitorRequestPending = false;
+    let lastSignalKey = '';
+    let installPrompt = null;
+
+    function ema(values, length) {
+      const multiplier = 2 / (length + 1);
+      let previous = values[0];
+      const result = [previous];
+      for (let i = 1; i < values.length; i++) {
+        previous = (values[i] - previous) * multiplier + previous;
+        result.push(previous);
+      }
+      return result;
+    }
+
+    function rsi(values, length = 14) {
+      if (values.length < length + 1) return null;
+      let gains = 0;
+      let losses = 0;
+      for (let i = values.length - length; i < values.length; i++) {
+        const change = values[i] - values[i - 1];
+        if (change >= 0) gains += change;
+        else losses -= change;
+      }
+      const rs = losses === 0 ? 100 : gains / losses;
+      return 100 - (100 / (1 + rs));
+    }
+
+    function atr(candles, length = 14) {
+      if (candles.length < length + 1) return null;
+      let sum = 0;
+      for (let i = candles.length - length; i < candles.length; i++) {
+        const candle = candles[i];
+        const previousClose = candles[i - 1].close;
+        sum += Math.max(candle.high - candle.low, Math.abs(candle.high - previousClose), Math.abs(candle.low - previousClose));
+      }
+      return sum / length;
+    }
+
+    function calculateRisk() {
+      const balance = Number(document.getElementById('balance').value) || 0;
+      const riskPct = Number(document.getElementById('risk').value) || 0;
+      const sl = Number(document.getElementById('slDistance').value) || 0;
+      const riskUsd = balance * riskPct / 100;
+      document.getElementById('riskUsd').textContent = '$' + riskUsd.toFixed(2);
+      document.getElementById('lot').textContent = (sl > 0 ? riskUsd / (sl * 100) : 0).toFixed(2);
+    }
+
+    function formatPrice(value) {
+      return Number.isFinite(value) ? value.toFixed(2) : '—';
+    }
+
+    function saveSettings() {
+      const ids = ['direction','entry','slDistance','rr1','rr2','rr3','balance','risk','monitorTf'];
+      const data = {};
+      ids.forEach(id => data[id] = document.getElementById(id).value);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    }
+
+    function loadSettings() {
+      try {
+        const data = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+        Object.entries(data).forEach(([id, value]) => {
+          const input = document.getElementById(id);
+          if (input) input.value = value;
+        });
+      } catch (_) {}
+    }
+
+    function getHistory() {
+      try { return JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]'); }
+      catch (_) { return []; }
+    }
+
+    function renderHistory() {
+      const host = document.getElementById('signalHistory');
+      const history = getHistory().slice(0, 6);
+      host.replaceChildren();
+      history.forEach(item => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between rounded-lg border border-slate-800 px-2 py-1.5 text-[10px]';
+        const signal = document.createElement('span');
+        signal.className = item.direction === 'BUY' ? 'font-bold text-emerald-400' : 'font-bold text-red-400';
+        signal.textContent = item.direction;
+        const meta = document.createElement('span');
+        meta.className = 'text-slate-500';
+        meta.textContent = item.timeframe + ' • ' + item.time + ' • ' + item.price;
+        row.append(signal, meta);
+        host.appendChild(row);
+      });
+    }
+
+    async function requestMarket(interval) {
+      const response = await fetch('/api/market?interval=' + encodeURIComponent(interval), { cache: 'no-store' });
+      if (response.ok) return response.json();
+
+      if (location.protocol === 'http:' || location.protocol === 'https:') {
+        const sourceInterval = interval === '240m' ? '60m' : interval;
+        const range = interval === '240m' || interval === '60m' ? '3mo' : '5d';
+        const direct = await fetch('https://query1.finance.yahoo.com/v8/finance/chart/GC=F?interval=' + sourceInterval + '&range=' + range);
+        if (!direct.ok) throw new Error('Data pasar tidak tersedia');
+        const json = await direct.json();
+        const result = json.chart?.result?.[0];
+        if (!result) throw new Error('Data pasar tidak tersedia');
+        const quote = result.indicators?.quote?.[0] || {};
+        let candles = (result.timestamp || []).map((timestamp, i) => ({
+            timestamp,
+            open: quote.open?.[i], high: quote.high?.[i], low: quote.low?.[i],
+            close: quote.close?.[i], volume: quote.volume?.[i] || 0
+          })).filter(c => [c.open,c.high,c.low,c.close].every(Number.isFinite));
+        if (interval === '240m') {
+          const groups = new Map();
+          candles.forEach(candle => {
+            const timestamp = Math.floor(candle.timestamp / 14400) * 14400;
+            const group = groups.get(timestamp) || { timestamp, open:candle.open, high:candle.high, low:candle.low, close:candle.close, volume:0, count:0 };
+            group.high = Math.max(group.high,candle.high);
+            group.low = Math.min(group.low,candle.low);
+            group.close = candle.close;
+            group.volume += candle.volume;
+            group.count++;
+            groups.set(timestamp,group);
+          });
+          candles = [...groups.values()].filter(c => c.count >= 3).map(({count,...c})=>c);
+        }
+        const seconds = Number.parseInt(interval,10) * 60;
+        const now = Math.floor(Date.now()/1000);
+        candles = candles.filter(c => c.timestamp + seconds <= now);
+        return { interval, candles };
+      }
+      throw new Error('Gagal memuat data pasar');
+    }
+
+    function applySignal(direction, entry, sl, tps) {
+      document.getElementById('direction').value = direction.toLowerCase();
+      document.getElementById('entry').value = entry.toFixed(2);
+      document.getElementById('slDistance').value = Math.abs(entry - sl).toFixed(2);
+      document.getElementById('outEntry').textContent = formatPrice(entry);
+      document.getElementById('outSl').textContent = formatPrice(sl);
+      document.getElementById('outTp1').textContent = formatPrice(tps[0]);
+      document.getElementById('outTp2').textContent = formatPrice(tps[1]);
+      document.getElementById('outTp3').textContent = formatPrice(tps[2]);
+      calculateRisk();
+      saveSettings();
+    }
+
+    async function runMonitor() {
+      if (monitorRequestPending) return;
+      monitorRequestPending = true;
+      const status = document.getElementById('monitorStatus');
+      try {
+        status.textContent = 'Memuat data pasar...';
+        status.className = 'mt-2 text-[10px] text-amber-400';
+        const interval = document.getElementById('monitorTf').value;
+        const market = await requestMarket(interval);
+        const candles = market.candles;
+        if (candles.length < 30) throw new Error('Candle belum cukup untuk analisis');
+
+        const latestIndex = candles.length - 1;
+        if (latestIndex < 22) throw new Error('Candle terkonfirmasi belum cukup untuk analisis');
+        const confirmedCandles = candles.slice(0, latestIndex + 1);
+        const closes = confirmedCandles.map(candle => candle.close);
+        const emaFast = ema(closes, 9);
+        const emaSlow = ema(closes, 21);
+        const previousIndex = latestIndex - 1;
+        const rsiValue = rsi(closes, 14);
+        const atrValue = atr(confirmedCandles, 14);
+        if (rsiValue === null || atrValue === null) throw new Error('Indikator belum siap');
+
+        const buy = emaFast[previousIndex] <= emaSlow[previousIndex] && emaFast[latestIndex] > emaSlow[latestIndex] && rsiValue >= 50 && rsiValue <= 70;
+        const sell = emaFast[previousIndex] >= emaSlow[previousIndex] && emaFast[latestIndex] < emaSlow[latestIndex] && rsiValue >= 30 && rsiValue <= 50;
+        const entry = closes[latestIndex];
+        const direction = buy ? 'BUY' : sell ? 'SELL' : 'WAIT';
+        const sign = direction === 'BUY' ? 1 : direction === 'SELL' ? -1 : 0;
+        const sl = sign ? entry - sign * atrValue : null;
+        const rr = [1, 2, 3].map(i => sign ? entry + sign * atrValue * i : null);
+
+        document.getElementById('autoPrice').textContent = formatPrice(entry);
+        document.getElementById('autoDirection').textContent = direction;
+        document.getElementById('autoDirection').className = 'text-lg font-black ' + (direction === 'BUY' ? 'text-emerald-400' : direction === 'SELL' ? 'text-red-400' : 'text-slate-400');
+        document.getElementById('autoSl').textContent = formatPrice(sl);
+        document.getElementById('autoTp1').textContent = formatPrice(rr[0]);
+        document.getElementById('autoTp2').textContent = formatPrice(rr[1]);
+        document.getElementById('autoTp3').textContent = formatPrice(rr[2]);
+
+        if (direction !== 'WAIT') {
+          applySignal(direction, entry, sl, rr);
+          const timestamp = confirmedCandles[latestIndex].timestamp;
+          const signalKey = interval + ':' + direction + ':' + timestamp;
+          if (signalKey !== lastSignalKey) {
+            lastSignalKey = signalKey;
+            const history = getHistory();
+            const timeframe = document.querySelector('#monitorTf option:checked').textContent;
+            history.unshift({ direction, timeframe, price: formatPrice(entry), time: new Date(timestamp * 1000).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) });
+            localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(0, 30)));
+            renderHistory();
+
+            if ('Notification' in window && Notification.permission === 'granted') {
+              new Notification('XAUUSD ' + direction, {
+                body: 'Entry ' + formatPrice(entry) + ' • SL ' + formatPrice(sl) + ' • TP ' + formatPrice(rr[0]) + ' / ' + formatPrice(rr[1]) + ' / ' + formatPrice(rr[2]),
+                tag: signalKey
+              });
+            }
+          }
+        }
+
+        const updated = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        const timeframe = document.querySelector('#monitorTf option:checked').textContent;
+        status.textContent = timeframe + ' • diperbarui ' + updated + ' • RSI ' + rsiValue.toFixed(1) + ' • ATR ' + atrValue.toFixed(2);
+        status.className = 'mt-2 text-[10px] text-emerald-400';
+      } catch (error) {
+        status.textContent = error.message || 'Gagal memuat sinyal';
+        status.className = 'mt-2 text-[10px] text-red-400';
+      } finally {
+        monitorRequestPending = false;
+      }
+    }
+
+    async function toggleMonitor() {
+      const button = document.getElementById('toggleMonitor');
+      const dot = document.getElementById('monitorDot');
+      if (monitorRunning) {
+        monitorRunning = false;
+        clearInterval(monitorTimer);
+        monitorTimer = null;
+        button.textContent = 'MULAI MONITOR';
+        button.className = 'rounded-lg bg-emerald-500 px-3 py-2 text-xs font-bold text-slate-950';
+        dot.className = 'mt-1 h-2.5 w-2.5 rounded-full bg-slate-600';
+        document.getElementById('monitorStatus').textContent = 'Monitor dihentikan.';
+        return;
+      }
+
+      if ('Notification' in window && Notification.permission === 'default') {
+        await Notification.requestPermission();
+      }
+
+      monitorRunning = true;
+      button.textContent = 'HENTIKAN MONITOR';
+      button.className = 'rounded-lg bg-red-500 px-3 py-2 text-xs font-bold text-white';
+      dot.className = 'mt-1 h-2.5 w-2.5 rounded-full bg-emerald-400 monitor-pulse';
+      await runMonitor();
+      if (monitorRunning) {
+        monitorTimer = setInterval(runMonitor, 60000);
+      }
+    }
+
     function mountWidget(hostId, file, config) {
       const host = document.getElementById(hostId); host.replaceChildren();
       const box = document.createElement('div'); box.className='tradingview-widget-container'; box.style.cssText='height:100%;width:100%';
@@ -102,14 +419,75 @@
     function mountTechnicalAnalysis() {
       mountWidget('technical-analysis','embed-widget-technical-analysis.js',{colorTheme:'dark',displayMode:'single',locale:'en',isTransparent:true,showIntervalTabs:true,symbols:[['OANDA:XAUUSD|1m']],width:'100%',height:400});
     }
-    document.querySelectorAll('.tf').forEach(button=>button.addEventListener('click',()=>{document.querySelectorAll('.tf').forEach(b=>b.className='tf rounded-lg px-3 py-1.5 text-xs');button.className='tf rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-bold text-slate-950';document.getElementById('currentTf').textContent=button.dataset.label;mountChart(button.dataset.tf);}));
+    document.querySelectorAll('.tf').forEach(button=>button.addEventListener('click',()=>{
+      document.querySelectorAll('.tf').forEach(b=>b.className='tf rounded-lg px-3 py-1.5 text-xs');
+      button.className='tf rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-bold text-slate-950';
+      document.getElementById('currentTf').textContent=button.dataset.label;
+      mountChart(button.dataset.tf);
+    }));
 
-    function calculateRisk(){const balance=Number(document.getElementById('balance').value)||0;const riskPct=Number(document.getElementById('risk').value)||0;const sl=Number(document.getElementById('slDistance').value)||0;const riskUsd=balance*riskPct/100;document.getElementById('riskUsd').textContent='$'+riskUsd.toFixed(2);document.getElementById('lot').textContent=(sl>0?riskUsd/(sl*100):0).toFixed(2);}
-    document.querySelectorAll('#balance,#risk,#slDistance').forEach(input=>input.addEventListener('input',calculateRisk));
+    document.querySelectorAll('#balance,#risk,#slDistance').forEach(input=>input.addEventListener('input',()=>{calculateRisk();saveSettings();}));
+    document.querySelectorAll('#direction,#entry,#rr1,#rr2,#rr3,#monitorTf').forEach(input=>input.addEventListener('change',saveSettings));
 
-    document.getElementById('generateSignal').addEventListener('click',()=>{const dir=document.getElementById('direction').value;const entry=Number(document.getElementById('entry').value);const slDist=Number(document.getElementById('slDistance').value);if(!entry||!slDist||slDist<=0){document.getElementById('outEntry').textContent='Isi entry';return;}const sign=dir==='buy'?1:-1;const sl=entry-sign*slDist;const rr=[1,2,3].map(i=>Number(document.getElementById('rr'+i).value)||i);const tps=rr.map(r=>entry+sign*slDist*r);document.getElementById('outEntry').textContent=entry.toFixed(2);document.getElementById('outSl').textContent=sl.toFixed(2);document.getElementById('outTp1').textContent=tps[0].toFixed(2);document.getElementById('outTp2').textContent=tps[1].toFixed(2);document.getElementById('outTp3').textContent=tps[2].toFixed(2);calculateRisk();});
+    document.getElementById('generateSignal').addEventListener('click',()=>{
+      const dir=document.getElementById('direction').value;
+      const entry=Number(document.getElementById('entry').value);
+      const slDist=Number(document.getElementById('slDistance').value);
+      if(!entry||slDist<=0){document.getElementById('outEntry').textContent='Isi entry';return;}
+      const sign=dir==='buy'?1:-1;
+      const sl=entry-sign*slDist;
+      const rr=[1,2,3].map(i=>Number(document.getElementById('rr'+i).value)||i);
+      const tps=rr.map(r=>entry+sign*slDist*r);
+      applySignal(dir.toUpperCase(),entry,sl,tps);
+    });
 
-    mountChart('15');mountTechnicalAnalysis();calculateRisk();
+    document.getElementById('toggleMonitor').addEventListener('click',toggleMonitor);
+    document.getElementById('monitorTf').addEventListener('change',()=>{
+      saveSettings();
+      if(monitorRunning) runMonitor();
+    });
+    document.getElementById('installApp').addEventListener('click',async()=>{
+      if(installPrompt){
+        installPrompt.prompt();
+        await installPrompt.userChoice;
+        installPrompt=null;
+      }else{
+        const help=document.getElementById('installHelp');
+        help.classList.remove('hidden');
+        help.classList.add('flex');
+      }
+    });
+    document.getElementById('closeInstallHelp').addEventListener('click',()=>{
+      const help=document.getElementById('installHelp');
+      help.classList.add('hidden');
+      help.classList.remove('flex');
+    });
+    document.getElementById('installHelp').addEventListener('click',event=>{
+      if(event.target.id==='installHelp'){
+        event.currentTarget.classList.add('hidden');
+        event.currentTarget.classList.remove('flex');
+      }
+    });
+    window.addEventListener('beforeinstallprompt',event=>{
+      event.preventDefault();
+      installPrompt=event;
+    });
+    window.addEventListener('appinstalled',()=>{
+      installPrompt=null;
+      document.getElementById('installApp').textContent='App Terpasang';
+    });
+
+    if('serviceWorker' in navigator){
+      navigator.serviceWorker.register('/service-worker.js').catch(error=>{
+        console.error('Gagal mengaktifkan dukungan offline:',error);
+      });
+    }
+
+    loadSettings();
+    renderHistory();
+    mountChart('15');
+    mountTechnicalAnalysis();
+    calculateRisk();
   </script>
 </body>
 </html>
